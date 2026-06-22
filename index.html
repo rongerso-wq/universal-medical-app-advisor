@@ -525,6 +525,7 @@
       border-right: 1px solid var(--line);
       padding: 12px 0; overflow-y: auto;
       background: #F8F9FB;
+      display: flex; flex-direction: column;
     }
     .doc-nav-label-top {
       padding: 6px 16px 10px;
@@ -1378,6 +1379,119 @@ const SCENARIOS = [
    CLASSIFICATION ENGINE
 ════════════════════════════════════════ */
 
+// FDA SaMD classification decision tree (21 CFR + FDA SaMD Framework 2017).
+// Qualitative tree — replaces additive scoring. Based on use type, harm severity, autonomy, predicate.
+function classifyFDA(answers) {
+  const { q1, q2, q3, q5, q6, q8 } = answers;
+  const fda = (badge, label, path, color, code, note='') =>
+    ({ badge, label, path, color, code, fdaNote: note });
+
+  if (q5 === 'controls')
+    return fda('III', 'PMA Required', 'Premarket Approval (PMA)', 'red', 'FDA-III',
+      'Hardware-controlling software is Class III per 21 CFR 880.6310. No 510k or De Novo pathway; PMA required.');
+
+  if (q1 === 'wellness')
+    return fda('I', 'General Wellness — No Submission', 'No submission required', 'green', 'FDA-I',
+      'General Wellness Policy (2016): low-risk lifestyle software is not a medical device. Confirm no medical claim is made.');
+
+  if (q1 === 'inform') {
+    if (q2 === 'death' || q2 === 'serious')
+      return fda('II', '510(k) or De Novo Required', '510(k) premarket notification', 'gold', 'FDA-II',
+        'Informational software for serious/critical conditions: 510k or De Novo. Verify the 4-criteria CDS non-device gate — if all apply, no submission is required.');
+    return fda('I', 'Class I Exempt', 'Class I exempt listing', 'green', 'FDA-I-EX',
+      'Low-risk informational CDS: Class I exempt. Confirm all 4 CDS non-device criteria apply before relying on this exemption.');
+  }
+
+  if (q1 === 'diagnose') {
+    if (q3 === 'support' && q6 === 'ai_locked' && q8 === 'predicate')
+      return fda('II', '510(k) or De Novo Required', '510(k) premarket notification', 'gold', 'FDA-II',
+        'Locked-AI diagnostic with predicate: 510k or De Novo. Every FDA-cleared locked-AI diagnostic through 2024 was Class II — PMA has not been required for this profile.');
+    if (q3 === 'autonomous') {
+      if (q2 === 'death' || q2 === 'serious')
+        return fda('III', 'PMA Required', 'Premarket Approval (PMA)', 'red', 'FDA-III',
+          'Autonomous AI diagnosis for serious/critical outcomes: PMA. No established Class II predicate pathway without a specific De Novo authorization.');
+      return fda('II', 'De Novo Required', 'De Novo authorization request', 'gold', 'FDA-II',
+        'Autonomous AI for minor outcomes: De Novo likely required. PMA is not expected absent hardware control.');
+    }
+    if (q2 === 'death') {
+      if (q8 === 'predicate')
+        return fda('II', '510(k) Required', '510(k) premarket notification', 'gold', 'FDA-II',
+          'Decision-support diagnostic for life-threatening conditions with predicate: 510k. Predicate specificity is critical — confirm intended use alignment.');
+      return fda('III', 'PMA or De Novo Required', 'Premarket Approval or De Novo', 'red', 'FDA-III',
+        'Decision-support diagnostic for life-threatening conditions without predicate: PMA or De Novo. Consult regulatory counsel.');
+    }
+    if (q2 === 'serious') {
+      if (q8 === 'predicate')
+        return fda('II', '510(k) Required', '510(k) premarket notification', 'gold', 'FDA-II',
+          'Decision-support diagnostic for serious conditions with predicate: 510k pathway.');
+      return fda('II', 'De Novo Required', 'De Novo authorization request', 'gold', 'FDA-II',
+          'Decision-support diagnostic for serious conditions without predicate: De Novo authorization.');
+    }
+    return fda('I', 'Class I Exempt', 'Class I exempt listing', 'green', 'FDA-I-EX',
+      'Decision-support diagnostic for minor/aesthetic conditions: generally Class I exempt.');
+  }
+
+  if (q1 === 'treat') {
+    if (q3 === 'autonomous') {
+      if (q2 === 'death' || q2 === 'serious')
+        return fda('III', 'PMA Required', 'Premarket Approval (PMA)', 'red', 'FDA-III',
+          'Autonomous treatment decisions for serious/critical outcomes: PMA required.');
+      return fda('II', 'De Novo Required', 'De Novo authorization request', 'gold', 'FDA-II',
+        'Autonomous treatment for minor outcomes: De Novo authorization likely required.');
+    }
+    if (q2 === 'death' || q2 === 'serious') {
+      if (q8 === 'predicate')
+        return fda('II', '510(k) Required', '510(k) premarket notification', 'gold', 'FDA-II',
+          'Treatment-support software for serious conditions with predicate: 510k pathway.');
+      return fda('III', 'PMA or De Novo Required', 'Premarket Approval or De Novo', 'red', 'FDA-III',
+          'Treatment-support software for serious/critical conditions without predicate: PMA or De Novo required.');
+    }
+    return fda('I', 'Class I Exempt', 'Class I exempt listing', 'green', 'FDA-I-EX',
+      'Treatment support for minor/aesthetic conditions: generally Class I exempt.');
+  }
+
+  return fda('I', 'Class I Exempt', 'Class I exempt listing', 'green', 'FDA-I-EX', '');
+}
+
+// IEC 62304 software safety class determination per §4.3.
+// Class A: no injury possible. Class B: non-serious injury. Class C: serious injury or death.
+function classifyIEC(answers) {
+  const { q1, q2, q3, q5 } = answers;
+  const iec = (badge, label, path, color, code, note='') =>
+    ({ badge, label, path, color, code, iecNote: note });
+
+  if (q5 === 'controls')
+    return iec('C', 'Class C — Serious injury or death possible', 'Full IEC 62304 Class C process', 'red', 'IEC-C',
+      'Hardware-controlling software: Class C. Full unit/integration/system testing, complete anomaly resolution per §6.7.2, and full SOUP documentation per §8.1.2 required.');
+
+  if (q1 === 'wellness')
+    return iec('A', 'Class A — No injury possible', 'Minimal Class A process', 'green', 'IEC-A',
+      'Wellness software: injury from a malfunction is not possible. Class A — minimal process requirements, no unit test mandate.');
+
+  if (q2 === 'death')
+    return iec('C', 'Class C — Serious injury or death possible', 'Full IEC 62304 Class C process', 'red', 'IEC-C',
+      'Software where failure could contribute to death: Class C per §4.3. All SOUP must be identified, verified, and fully documented per §8.1.2.');
+
+  if (q2 === 'serious') {
+    if (q3 === 'autonomous' || q1 === 'treat')
+      return iec('C', 'Class C — Serious injury or death possible', 'Full IEC 62304 Class C process', 'red', 'IEC-C',
+        'Autonomous or treatment-driving software with serious injury potential: Class C. Clinician review does not break the causal chain when output is acted upon without explicit confirmation.');
+    return iec('B', 'Class B — Non-serious injury possible', 'IEC 62304 Class B process', 'gold', 'IEC-B',
+      'Decision-support software with serious injury potential: Class B. Unit testing and full anomaly resolution required per §5.5–5.7.');
+  }
+
+  if (q2 === 'minor') {
+    if (q3 === 'autonomous')
+      return iec('B', 'Class B — Non-serious injury possible', 'IEC 62304 Class B process', 'gold', 'IEC-B',
+        'Autonomous output with minor injury potential: Class B. Even minor autonomous actions without clinician confirmation require Class B rigour.');
+    return iec('A', 'Class A — No injury possible', 'Minimal Class A process', 'green', 'IEC-A',
+      'Non-autonomous decision support with minor injury potential: Class A — clinician review breaks the causal chain to patient harm.');
+  }
+
+  return iec('A', 'Class A — No injury possible', 'Minimal Class A process', 'green', 'IEC-A',
+    'Informational output with no realistic patient harm pathway: Class A.');
+}
+
 // MDR Rule 11 decision tree per MDCG 2019-11 Rev.1 and MDR Annex VIII.
 // This is a qualitative tree — NOT a numeric score.
 function classifyMDR(answers) {
@@ -1448,67 +1562,26 @@ function classifyMDR(answers) {
 }
 
 function classify(answers) {
-  let fda = 0, mdr = 0, iec = 0;
-
-  QUESTIONS.forEach(q => {
-    const sel = q.options.find(o => o.id === answers[q.id]);
-    if (sel) {
-      fda += sel.scores.fda;
-      mdr += sel.scores.mdr;
-      iec += sel.scores.iec;
-    }
-  });
-
-  // Hard overrides
-  if (answers.q5 === 'controls') {
-    fda = Math.max(fda, 14);
-    mdr = Math.max(mdr, 14);
-    iec = Math.max(iec, 4);
-  }
-  if (answers.q1 === 'treat' && answers.q3 === 'autonomous') {
-    fda = Math.max(fda, 9);
-    mdr = Math.max(mdr, 9);
-  }
-  // Locked AI diagnostic with clinician review and predicate → cap at FDA Class II
-  // Every locked AI device authorized by FDA in 2024 was Class II (510k or De Novo), not PMA.
-  if (answers.q3 === 'support' && answers.q6 === 'ai_locked' && answers.q8 === 'predicate' && answers.q5 !== 'controls') {
-    fda = Math.min(fda, 8);
-  }
-
-  // FDA mapping
-  let fdaClass;
-  if (fda <= 1)       fdaClass = { badge: 'I',    label: 'General Wellness / Enforcement Discretion', path: 'No submission required',         color: 'green', code: 'FDA-I'    };
-  else if (fda <= 3)  fdaClass = { badge: 'I',    label: '510(k)-Exempt',                             path: 'Class I Exempt listing',         color: 'green', code: 'FDA-I-EX' };
-  else if (fda <= 8)  fdaClass = { badge: 'II',   label: '510(k) or De Novo Required',                path: '510(k) premarket notification',  color: 'gold',  code: 'FDA-II'   };
-  else                fdaClass = { badge: 'III',  label: 'PMA Required',                              path: 'Premarket Approval (PMA)',        color: 'red',   code: 'FDA-III'  };
-
-  // EU MDR mapping — proper Rule 11 qualitative decision tree (MDCG 2019-11 Rev.1)
-  // NOT a numeric score. Factors: output type → severity → autonomy → hardware control.
+  const fdaClass = classifyFDA(answers);
   const mdrClass = classifyMDR(answers);
-
-  // IEC 62304 mapping
-  let iecClass;
-  if (iec <= 1)       iecClass = { badge: 'A', label: 'Class A — No injury possible',              color: 'green', code: 'IEC-A' };
-  else if (iec <= 3)  iecClass = { badge: 'B', label: 'Class B — Non-serious injury possible',     color: 'gold',  code: 'IEC-B' };
-  else                iecClass = { badge: 'C', label: 'Class C — Serious injury or death possible', color: 'red',   code: 'IEC-C' };
-
-  // Reasoning summary
-  const reasoning = buildReasoning(answers, { fdaClass, mdrClass, iecClass, scores: { fda, mdr, iec } });
-
-  return { fdaClass, mdrClass, iecClass, scores: { fda, mdr, iec }, reasoning, isAdaptiveAI: answers.q6 === 'ai_adaptive' };
+  const iecClass = classifyIEC(answers);
+  const reasoning = buildReasoning(answers, { fdaClass, mdrClass, iecClass });
+  return { fdaClass, mdrClass, iecClass, reasoning, isAdaptiveAI: answers.q6 === 'ai_adaptive', version: SCHEMA_VERSION };
 }
 
 function buildReasoning(answers, result) {
+  const { fdaClass, mdrClass, iecClass } = result;
   const parts = [];
   const q1ans = QUESTIONS[0].options.find(o => o.id === answers.q1);
   const q2ans = QUESTIONS[1].options.find(o => o.id === answers.q2);
   if (q1ans) parts.push(`Primary use: ${q1ans.label.split('(')[0].trim()}`);
   if (q2ans) parts.push(`worst-case harm: ${q2ans.label.split('—')[0].trim()}`);
-  if (answers.q5 === 'controls') parts.push(`hardware control override applied (FDA Class III / IEC-C)`);
-  if (answers.q3 === 'support' && answers.q6 === 'ai_locked' && answers.q8 === 'predicate' && answers.q5 !== 'controls') parts.push(`locked-AI + predicate modifier applied (FDA capped at Class II)`);
-  if (answers.q6 === 'ai_adaptive') parts.push(`adaptive AI/ML detected (elevated regulatory scrutiny)`);
-  if (result.mdrClass.mdrNote) parts.push(`EU MDR: ${result.mdrClass.mdrNote}`);
-  parts.push(`FDA score: ${result.scores.fda}; IEC 62304 score: ${result.scores.iec}`);
+  if (answers.q5 === 'controls') parts.push(`hardware control override applied (FDA III / MDR III / IEC-C)`);
+  if (answers.q3 === 'support' && answers.q6 === 'ai_locked' && answers.q8 === 'predicate' && answers.q5 !== 'controls') parts.push(`locked-AI + predicate pathway (FDA Class II)`);
+  if (answers.q6 === 'ai_adaptive') parts.push(`adaptive AI/ML detected (PCCP required)`);
+  if (fdaClass.fdaNote) parts.push(`FDA: ${fdaClass.fdaNote}`);
+  if (mdrClass.mdrNote) parts.push(`EU MDR: ${mdrClass.mdrNote}`);
+  if (iecClass.iecNote) parts.push(`IEC 62304: ${iecClass.iecNote}`);
   return parts.join('. ') + '.';
 }
 
@@ -1521,6 +1594,7 @@ const LS = {
   PHASE:      'samd_phase',
   ACTIVE_DOC: 'samd_active_doc',
   DOCS:       'samd_docs',
+  VERSIONS:   'samd_versions',
 };
 const SCHEMA_VERSION = 2;
 
@@ -1550,6 +1624,39 @@ function fallbackCopy(text) {
 
 function lsClear() {
   Object.values(LS).forEach(k => { try { localStorage.removeItem(k); } catch(e) {} });
+}
+
+function downloadDHF(docData, classification) {
+  const date = new Date().toISOString().split('T')[0];
+  const { fdaClass, mdrClass, iecClass } = classification || {};
+  const lines = [];
+  lines.push(`# Design History File\n`);
+  lines.push(`**Generated:** ${new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' })}  \n`);
+  if (fdaClass) lines.push(`**FDA:** Class ${fdaClass.badge} — ${fdaClass.label}  \n`);
+  if (mdrClass) lines.push(`**EU MDR:** Class ${mdrClass.badge} — ${mdrClass.label}  \n`);
+  if (iecClass) lines.push(`**IEC 62304:** Class ${iecClass.badge} — ${iecClass.label}  \n`);
+  lines.push(`\n---\n`);
+  DOCUMENTS.forEach(doc => {
+    const sd = docData[doc.id] || {};
+    const sectionOutputs = doc.sections.map(s => {
+      const raw = sd[s.id] || '';
+      return s.outputTemplate ? s.outputTemplate(raw) : (raw.trim() ? raw.trim() : '');
+    }).filter(Boolean);
+    if (sectionOutputs.length === 0) return;
+    lines.push(`\n# ${doc.title}\n`);
+    lines.push(`_${doc.standard}_\n\n`);
+    lines.push(sectionOutputs.join('\n\n'));
+    lines.push(`\n\n---\n`);
+  });
+  const text = lines.join('');
+  const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `DHF_${date}.md`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); document.body.removeChild(a); }, 1000);
 }
 
 /* ════════════════════════════════════════
@@ -1952,9 +2059,9 @@ function ResultsScreen({ classification, onContinue, onBack, animClass='anim-in'
   const { fdaClass, mdrClass, iecClass, reasoning } = classification;
 
   const cards = [
-    { fw: 'FDA 21 CFR', cls: fdaClass, sub: fdaClass.path },
+    { fw: 'FDA 21 CFR', cls: fdaClass, sub: fdaClass.path, note: fdaClass.fdaNote },
     { fw: 'EU MDR 2017/745', cls: mdrClass, sub: mdrClass.path, note: mdrClass.mdrNote },
-    { fw: 'IEC 62304', cls: iecClass, sub: 'Software Safety Class' },
+    { fw: 'IEC 62304', cls: iecClass, sub: iecClass.path, note: iecClass.iecNote },
   ];
 
   return (
@@ -2009,6 +2116,10 @@ function DocNav({ classification, activeDocId, docData, onSelect, onBack }) {
     if (filled === doc.sections.length) return 'full';
     return 'partial';
   }
+  const totalFilled = DOCUMENTS.filter(d => resolveDocStatus(d.id, classification)).reduce((n, doc) => {
+    const sd = docData[doc.id] || {};
+    return n + doc.sections.filter(s => (sd[s.id] || '').trim()).length;
+  }, 0);
   return (
     <div className="doc-nav">
       <div className="doc-nav-label-top">Documents</div>
@@ -2026,6 +2137,17 @@ function DocNav({ classification, activeDocId, docData, onSelect, onBack }) {
           </button>
         );
       })}
+      <div style={{ marginTop: 'auto', padding: '12px 12px 4px', borderTop: '1px solid var(--line)' }}>
+        <button
+          className="btn-export"
+          style={{ width: '100%', fontSize: 12, padding: '8px 10px' }}
+          onClick={() => downloadDHF(docData, classification)}
+          disabled={totalFilled === 0}
+          title={totalFilled === 0 ? 'Fill at least one section to export' : 'Download all completed sections as a single Markdown file'}
+        >
+          ↓ Download Full DHF
+        </button>
+      </div>
     </div>
   );
 }
@@ -2189,7 +2311,34 @@ function SectionBlock({ section, value, onChange, useFmeaTable }) {
 
 function DocEditor({ doc, docData, onSectionChange, onBack }) {
   const [fullCopied, setFullCopied] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const sd = docData[doc.id] || {};
+
+  function getVersions() {
+    const all = lsGet(LS.VERSIONS, {});
+    return (all[doc.id] || []).slice().reverse(); // newest first
+  }
+  function saveVersion() {
+    const ts = new Date().toISOString();
+    const snapshot = { ts, sections: { ...sd } };
+    const all = lsGet(LS.VERSIONS, {});
+    const prev = all[doc.id] || [];
+    const updated = [...prev, snapshot].slice(-10); // keep last 10
+    lsSet(LS.VERSIONS, { ...all, [doc.id]: updated });
+    setShowHistory(true);
+  }
+  function restoreVersion(snapshot) {
+    Object.entries(snapshot.sections).forEach(([sectionId, val]) => {
+      onSectionChange(doc.id, sectionId, val);
+    });
+    setShowHistory(false);
+  }
+  function deleteVersion(tsToRemove) {
+    const all = lsGet(LS.VERSIONS, {});
+    const updated = (all[doc.id] || []).filter(v => v.ts !== tsToRemove);
+    lsSet(LS.VERSIONS, { ...all, [doc.id]: updated });
+    setShowHistory(v => v); // force re-render
+  }
 
   function buildFullDoc() {
     const header = `# ${doc.title}\n**Standard:** ${doc.standard}\n**Status:** DRAFT — For Regulatory Review\n**Date:** ${new Date().toISOString().split('T')[0]}\n\n---\n\n`;
@@ -2205,12 +2354,25 @@ function DocEditor({ doc, docData, onSectionChange, onBack }) {
     copyText(buildFullDoc()).then(() => { setFullCopied(true); setTimeout(() => setFullCopied(false), 2000); });
   }
 
+  function handleDownloadDoc() {
+    const text = buildFullDoc();
+    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${doc.id}_${new Date().toISOString().split('T')[0]}.md`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); document.body.removeChild(a); }, 1000);
+  }
+
   const totalChars = doc.sections.reduce((acc, s) => {
     const raw = sd[s.id] || '';
     const rendered = s.outputTemplate ? s.outputTemplate(raw) : raw;
     return acc + rendered.length;
   }, 0);
   const pageEst = Math.max(1, Math.ceil(totalChars / 3000));
+  const versions = getVersions();
 
   return (
     <div className="doc-editor">
@@ -2238,9 +2400,42 @@ function DocEditor({ doc, docData, onSectionChange, onBack }) {
         <div className="export-meta">
           {totalChars > 0 ? `~${totalChars.toLocaleString()} chars · est. ${pageEst} page${pageEst !== 1 ? 's' : ''}` : 'Fill sections above to export'}
         </div>
-        <button className="btn-export" onClick={handleCopyFull} disabled={totalChars === 0}>
-          {fullCopied ? '✓ Copied!' : 'Copy Full Document'}
-        </button>
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+          <button className="btn-export" onClick={handleCopyFull} disabled={totalChars === 0}>
+            {fullCopied ? '✓ Copied!' : 'Copy Document'}
+          </button>
+          <button className="btn-secondary" style={{fontSize:12}} onClick={handleDownloadDoc} disabled={totalChars === 0} title="Download this document as a Markdown file">
+            ↓ Download
+          </button>
+          <button className="btn-secondary" style={{fontSize:12}} onClick={saveVersion} disabled={totalChars === 0} title="Snapshot current content (max 10 versions)">
+            Save Version
+          </button>
+          {versions.length > 0 && (
+            <button className="btn-secondary" style={{fontSize:12}} onClick={() => setShowHistory(o => !o)}>
+              {showHistory ? 'Hide History' : `History (${versions.length})`}
+            </button>
+          )}
+        </div>
+        {showHistory && versions.length > 0 && (
+          <div style={{ marginTop:12, border:'1px solid var(--line)', borderRadius:8, overflow:'hidden' }}>
+            <div style={{ padding:'8px 12px', background:'#F8F9FB', borderBottom:'1px solid var(--line)', fontSize:11, fontWeight:700, color:'var(--ink-soft)', textTransform:'uppercase', letterSpacing:'0.08em' }}>
+              Version History
+            </div>
+            {versions.map((v, i) => {
+              const d = new Date(v.ts);
+              const label = d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+              return (
+                <div key={v.ts} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'8px 12px', borderBottom: i < versions.length-1 ? '1px solid var(--line)' : 'none', fontSize:12 }}>
+                  <span style={{ color:'var(--ink)' }}>{label}</span>
+                  <div style={{ display:'flex', gap:6 }}>
+                    <button className="btn-secondary" style={{fontSize:11,padding:'3px 10px'}} onClick={() => restoreVersion(v)}>Restore</button>
+                    <button className="btn-secondary" style={{fontSize:11,padding:'3px 8px',color:'var(--red)'}} onClick={() => deleteVersion(v.ts)} aria-label="Delete this version">×</button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
