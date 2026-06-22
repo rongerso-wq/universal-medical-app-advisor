@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Medical App Advisor — SaMD-CE</title>
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.tailwindcss.com https://fonts.googleapis.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; font-src https://fonts.gstatic.com; connect-src 'none';">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ═══ DESIGN TOKENS ═══ */
+    :root {
+      --bg:        #F0F2F5;
+      --surface:   #FFFFFF;
+      --ink:       #0D1B2A;
+      --ink-soft:  #5A6475;
+      --line:      #D8DDE6;
+      --navy-1:    #1A2E4A;
+      --navy-2:    #2C4A6E;
+      --navy-3:    #3D6899;
+      --gold:      #B8860B;
+      --gold-bg:   #FDF8E8;
+      --gold-border:#E8C84A;
+      --green:     #1A6647;
+      --green-bg:  #E4F3EC;
+      --green-border:#4CAF82;
+      --red:       #B52C2C;
+      --red-bg:    #FCE8E8;
+      --red-border:#E57373;
+      --sidebar-w: 260px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :focus-visible { outline: 2px solid var(--navy-2); outline-offset: 2px; border-radius: 4px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border-width: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ═══ PROGRESS BAR ═══ */
+    #progress-bar-host {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 48px;
+      background: var(--navy-1);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 0;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+    }
+    .pb-logo {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fff;
+      opacity: 0.9;
+      margin-right: 28px;
+      white-space: nowrap;
+    }
+    .pb-steps {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+    .pb-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: rgba(255,255,255,0.75);
+      transition: all 0.3s;
+    }
+    .pb-step.active {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+    }
+    .pb-step.done {
+      color: rgba(255,255,255,0.88);
+    }
+    .pb-step-num {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .pb-step.active .pb-step-num {
+      background: #fff;
+      color: var(--navy-1);
+    }
+    .pb-step.done .pb-step-num {
+      background: var(--green);
+      color: #fff;
+    }
+    .pb-sep { color: rgba(255,255,255,0.2); margin: 0 2px; font-size: 14px; }
+
+    /* ═══ LAYOUT ═══ */
+    #app-root {
+      padding-top: 48px;
+      min-height: 100vh;
+    }
+    .app-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      display: grid;
+      grid-template-columns: 1fr var(--sidebar-w);
+      gap: 24px;
+      align-items: start;
+    }
+    .main-col { min-width: 0; }
+    .sidebar-col {
+      position: sticky;
+      top: 72px;
+    }
+
+    /* ═══ DISCLAIMER BANNER ═══ */
+    .disclaimer-banner {
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-border);
+      border-left: 4px solid var(--gold);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: #7a5c00;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+    .disclaimer-banner strong { font-weight: 700; }
+
+    /* ═══ LANDING SCREEN ═══ */
+    .landing-hero {
+      background: linear-gradient(135deg, var(--navy-1) 0%, var(--navy-2) 60%, var(--navy-3) 100%);
+      border-radius: 16px;
+      padding: 48px 40px;
+      color: #fff;
+      margin-bottom: 24px;
+    }
+    .landing-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: rgba(255,255,255,0.85);
+      margin-bottom: 20px;
+      text-transform: uppercase;
+    }
+    .landing-hero h1 {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+    .landing-hero p {
+      font-size: 16px;
+      color: rgba(255,255,255,0.75);
+      max-width: 520px;
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+    .landing-phases {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .landing-phase-card {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .landing-phase-num {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: rgba(255,255,255,0.5);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .landing-phase-card h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .landing-phase-card p {
+      font-size: 12px;
+      color: rgba(255,255,255,0.6);
+      line-height: 1.4;
+      margin: 0;
+    }
+    .btn-primary {
+      background: #fff;
+      color: var(--navy-1);
+      border: none;
+      border-radius: 8px;
+      padding: 14px 32px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary:hover { background: #e8edf4; transform: translateY(-1px); }
+    .btn-primary:active { transform: none; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--navy-2);
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-secondary:hover { border-color: var(--navy-3); color: var(--navy-1); }
+    .btn-secondary:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ═══ CLASSIFY SCREEN ═══ */
+    .classify-card {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 36px 40px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .q-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .q-num-badge {
+      background: var(--navy-1);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.08em;
+    }
+    .q-dots {
+      display: flex;
+      gap: 5px;
+    }
+    .q-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--line);
+      transition: background 0.2s;
+    }
+    .q-dot.answered { background: var(--navy-2); }
+    .q-dot.current  { background: var(--navy-1); width: 18px; border-radius: 4px; }
+
+    .q-text {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+    .q-hint {
+      font-size: 13px;
+      color: var(--ink-soft);
+      margin-bottom: 24px;
+    }
+    .q-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+    .q-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 18px;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: var(--surface);
+      text-align: left;
+      width: 100%;
+    }
+    .q-option:hover { border-color: var(--navy-3); background: #f5f7fb; }
+    .q-option.selected {
+      border-color: var(--navy-1);
+      background: #EEF2F8;
+    }
+    .q-option-radio {
+      flex-shrink: 0;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--line);
+      margin-top: 1px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .q-option.selected .q-option-radio {
+      border-color: var(--navy-1);
+      background: var(--navy-1);
+    }
+    .q-option-radio-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .q-option-text {
+      font-size: 14px;
+      color: var(--ink);
+      line-height: 1.45;
+      font-weight: 500;
+    }
+    .q-option.selected .q-option-text { font-weight: 600; }
+
+    .q-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-back {
+      background: none;
+      border: none;
+      color: var(--ink-soft);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 8px 0;
+      font-weight: 500;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .btn-back:disabled { opacity: 0.3; cursor: default; }
+    .btn-back:not(:disabled):hover { color: var(--navy-1); }
+
+    .btn-next {
+      background: var(--navy-1);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 28px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-next:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
+    .btn-next:not(:disabled):hover { background: var(--navy-2); transform: translateY(-1px); }
+
+    /* ═══ CLASSIFICATION RESULTS ═══ */
+    .results-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .results-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: var(--green-bg);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--green);
+    }
+    .results-header h2 { font-size: 22px; font-weight: 800; color: var(--ink); }
+    .results-header p  { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+
+    .class-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .class-card {
+      border-radius: 12px;
+      padding: 18px;
+      border: 1.5px solid;
+    }
+    .class-card.green  { background: var(--green-bg);  border-color: var(--green-border); }
+    .class-card.gold   { background: var(--gold-bg);   border-color: var(--gold-border);  }
+    .class-card.red    { background: var(--red-bg);    border-color: var(--red-border);   }
+    .class-card.navy   { background: #EEF2F8;           border-color: #9BAEC8;             }
+
+    .class-framework {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      color: #3D5170;
+    }
+    .class-badge {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .class-label {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .class-standard {
+      font-size: 11px;
+      color: #4A5568;
+      margin-top: 4px;
+    }
+
+    .results-reasoning {
+      background: #F8F9FB;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-size: 13px;
+      color: var(--ink-soft);
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .results-reasoning strong { color: var(--ink); }
+
+    /* ═══ SIDEBAR ═══ */
+    .sidebar-card {
+      background: var(--navy-1);
+      border-radius: 14px;
+      padding: 20px;
+      color: #fff;
+    }
+    .sidebar-title {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 14px;
+    }
+    .sidebar-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar-badge-row:last-of-type { border-bottom: none; }
+    .sidebar-fw-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: rgba(255,255,255,0.7);
+      width: 68px;
+      flex-shrink: 0;
+    }
+    .sidebar-class-pill {
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .pill-green { background: var(--green-bg); color: var(--green); }
+    .pill-gold  { background: var(--gold-bg);  color: var(--gold);  }
+    .pill-red   { background: var(--red-bg);   color: var(--red);   }
+    .pill-navy  { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.85); }
+
+    .sidebar-class-desc {
+      font-size: 11px;
+      color: rgba(255,255,255,0.72);
+      line-height: 1.3;
+    }
+    .sidebar-empty {
+      background: rgba(255,255,255,0.05);
+      border: 1px dashed rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(255,255,255,0.65);
+      line-height: 1.5;
+    }
+    .sidebar-disclaimer {
+      margin-top: 14px;
+      font-size: 10px;
+      color: rgba(255,255,255,0.75);
+      line-height: 1.5;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 12px;
+    }
+
+    /* ═══ BUILD SCREEN ═══ */
+    .build-wrap {
+      display: flex; background: var(--surface);
+      border-radius: 14px; overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07); min-height: 620px;
+    }
+    .doc-nav {
+      width: 224px; flex-shrink: 0;
+      border-right: 1px solid var(--line);
+      padding: 12px 0; overflow-y: auto;
+      background: #F8F9FB;
+    }
+    .doc-nav-label-top {
+      padding: 6px 16px 10px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--ink-soft);
+      border-bottom: 1px solid var(--line); margin-bottom: 4px;
+    }
+    .doc-nav-item {
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 9px 16px; width: 100%; background: none; border: none;
+      cursor: pointer; text-align: left; transition: background 0.12s;
+      border-left: 3px solid transparent;
+    }
+    .doc-nav-item:hover { background: #eef0f3; }
+    .doc-nav-item.active { background: #EEF2F8; border-left-color: var(--navy-1); }
+    .doc-nav-dot {
+      width: 9px; height: 9px; border-radius: 50%; margin-top: 3px; flex-shrink: 0;
+      border: 2px solid var(--line); background: transparent; transition: all 0.2s;
+    }
+    .doc-nav-dot.full    { background: var(--green);  border-color: var(--green); }
+    .doc-nav-dot.partial { background: var(--gold);   border-color: var(--gold);  }
+    .doc-nav-title  { font-size: 11px; font-weight: 600; color: var(--ink); line-height: 1.3; }
+    .doc-nav-req    { font-size: 11px; color: var(--ink-soft); margin-top: 2px; font-weight: 500; }
+    .doc-nav-item.active .doc-nav-title { color: var(--navy-1); font-weight: 700; }
+
+    .doc-editor { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .doc-editor-header {
+      padding: 18px 24px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .doc-editor-title    { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 3px; }
+    .doc-editor-standard { font-size: 11px; color: var(--ink-soft); }
+    .doc-editor-sections { flex: 1; overflow-y: auto; padding: 20px 24px; }
+
+    .section-block {
+      margin-bottom: 22px; padding-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-block:last-child { border-bottom: none; margin-bottom: 4px; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+    .section-label { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .section-desc-toggle {
+      background: none; border: none; color: var(--navy-3);
+      font-size: 11px; cursor: pointer; font-weight: 600; padding: 0; white-space: nowrap;
+    }
+    .section-desc-toggle:hover { color: var(--navy-1); }
+    .section-desc {
+      background: #F8F9FB; border: 1px solid var(--line); border-radius: 6px;
+      padding: 9px 13px; font-size: 12px; color: var(--ink-soft);
+      line-height: 1.55; margin-bottom: 9px;
+    }
+    .section-textarea {
+      width: 100%; border: 1.5px solid var(--line); border-radius: 8px;
+      padding: 11px 13px; font-size: 13px; font-family: inherit;
+      color: var(--ink); resize: vertical; min-height: 88px;
+      transition: border-color 0.15s; line-height: 1.55; background: #fff;
+    }
+    .section-textarea:focus { outline: none; border-color: var(--navy-3); }
+    .section-textarea::placeholder { color: #B5BCC8; }
+
+    .section-preview { margin-top: 9px; background: #F2F6FB; border: 1px solid #C8D8EC; border-radius: 8px; overflow: hidden; }
+    .section-preview-bar {
+      padding: 5px 12px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--navy-1); border-bottom: 1px solid #C8D8EC;
+      background: #E8EFF8; display: flex; align-items: center; justify-content: space-between;
+    }
+    .section-preview-content {
+      padding: 11px 13px; font-size: 12px; font-family: 'Consolas','Monaco',monospace;
+      color: var(--ink); white-space: pre-wrap; word-break: break-word;
+      line-height: 1.55; max-height: 180px; overflow-y: auto; margin: 0;
+    }
+    .section-copy-btn {
+      display: block; width: 100%; padding: 6px; background: #DDE8F4;
+      border: none; border-top: 1px solid #C8D8EC; font-size: 11px; font-weight: 600;
+      color: var(--navy-2); cursor: pointer; transition: background 0.12s;
+    }
+    .section-copy-btn:hover { background: #CCDAEE; }
+    .section-copy-btn.copied { background: var(--green-bg); color: var(--green); }
+
+    .export-panel {
+      padding: 13px 24px; border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between;
+      background: #FAFBFC; flex-shrink: 0;
+    }
+    .export-meta { font-size: 12px; color: var(--ink-soft); }
+
+    /* ═══ FMEA TABLE ═══ */
+    .fmea-wrap { overflow-x: auto; margin-bottom: 10px; }
+    .fmea-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .fmea-table th {
+      background: var(--navy-1); color: #fff; padding: 7px 8px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+      text-align: left; white-space: nowrap;
+    }
+    .fmea-table td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    .fmea-table tr:hover td { background: #F5F7FA; }
+    .fmea-input {
+      width: 100%; border: 1px solid var(--line); border-radius: 4px;
+      padding: 4px 6px; font-size: 12px; font-family: inherit;
+      background: #fff; color: var(--ink); transition: border-color 0.12s;
+    }
+    .fmea-input:focus-visible { outline: 2px solid var(--navy-2); outline-offset: 1px; border-color: var(--navy-3); }
+    .fmea-select {
+      width: 46px; border: 1px solid var(--line); border-radius: 4px;
+      padding: 4px 2px; font-size: 12px; text-align: center;
+      background: #fff; cursor: pointer;
+    }
+    .fmea-select:focus-visible { outline: 2px solid var(--navy-2); outline-offset: 1px; }
+    .rpn-badge {
+      display: inline-block; min-width: 36px; padding: 3px 7px;
+      border-radius: 5px; font-size: 12px; font-weight: 800; text-align: center;
+    }
+    .rpn-low  { background: var(--green-bg); color: var(--green); }
+    .rpn-mid  { background: var(--gold-bg);  color: var(--gold);  }
+    .rpn-high { background: var(--red-bg);   color: var(--red);   }
+    .accept-ok    { background: var(--green-bg); color: var(--green); font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px; white-space:nowrap; }
+    .accept-alarp { background: var(--gold-bg);  color: var(--gold);  font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px; white-space:nowrap; }
+    .accept-unacceptable { background: var(--red-bg); color: var(--red); font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px; white-space:nowrap; }
+    .fmea-del-btn {
+      background: none; border: none; color: #ccc; cursor: pointer;
+      font-size: 16px; padding: 6px 8px; line-height: 1; transition: color 0.12s;
+      min-width: 36px; min-height: 36px; display: flex; align-items: center; justify-content: center;
+    }
+    .fmea-del-btn:hover { color: var(--red); }
+    .fmea-add-btn {
+      margin-top: 8px; background: none; border: 1.5px dashed var(--line);
+      border-radius: 7px; color: var(--navy-3); font-size: 12px; font-weight: 600;
+      padding: 7px 16px; cursor: pointer; width: 100%; transition: all 0.12s;
+    }
+    .fmea-add-btn:hover { border-color: var(--navy-3); background: #F0F4FA; }
+    .fmea-legend { display: flex; gap: 12px; margin-top: 8px; font-size: 11px; color: var(--ink-soft); }
+    .fmea-legend span { display: flex; align-items: center; gap: 4px; }
+
+    .back-to-checklist {
+      display: flex; align-items: center; gap: 5px;
+      padding: 8px 16px; border-top: 1px solid var(--line); margin-top: auto;
+      background: none; border-left: none; border-right: none; border-bottom: none;
+      font-size: 11px; color: var(--ink-soft); cursor: pointer; font-weight: 600;
+      width: 100%; text-align: left; transition: color 0.12s;
+    }
+    .back-to-checklist:hover { color: var(--navy-1); }
+
+    /* ═══ RESPONSIVE ═══ */
+    @media (max-width: 860px) {
+      .sidebar-col { display: none; }
+      .app-wrap { grid-template-columns: 1fr !important; }
+      .main-col { max-width: 720px; margin: 0 auto; width: 100%; }
+    }
+    @media (max-width: 700px) {
+      .doc-grid { grid-template-columns: 1fr; }
+      .landing-phases { grid-template-columns: 1fr; }
+      .class-grid { grid-template-columns: 1fr; }
+      .build-wrap { flex-direction: column; }
+      .doc-nav { width: 100%; border-right: none; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; padding: 8px; gap: 4px; }
+      .doc-nav-label-top { display: none; }
+      .doc-nav-item { width: auto; padding: 5px 10px; border-radius: 20px; border-left: none !important; }
+      .doc-nav-item.active { background: var(--navy-1); }
+      .doc-nav-item.active .doc-nav-title { color: #fff; }
+      .doc-nav-req { display: none; }
+    }
+
+    /* ═══ PRINT ═══ */
+    @media print {
+      #progress-bar-host, .sidebar-col, .doc-nav, .export-panel,
+      .section-desc-toggle, .section-copy-btn, .section-preview-bar,
+      .back-to-checklist, .fmea-del-btn, .fmea-add-btn, .fmea-legend,
+      .disclaimer-banner, .btn-secondary, .btn-next { display: none !important; }
+      body, #app-root, .app-wrap, .main-col { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+      .build-wrap { box-shadow: none; border-radius: 0; }
+      .doc-editor { max-height: none; overflow: visible; }
+      .doc-editor-sections { overflow: visible; padding: 12px 0; }
+      .section-preview-content { max-height: none; }
+    }
+
+    /* ═══ CHECKLIST SCREEN ═══ */
+    .checklist-header {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 28px 32px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      margin-bottom: 20px;
+    }
+    .checklist-header h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+    .checklist-header p  { font-size: 13px; color: var(--ink-soft); margin-bottom: 14px; }
+    .checklist-class-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .checklist-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 11px; font-weight: 600;
+    }
+    .checklist-pill.green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .checklist-pill.gold  { background: var(--gold-bg);  color: var(--gold);  border: 1px solid var(--gold-border);  }
+    .checklist-pill.red   { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-border);   }
+    .doc-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; margin-bottom: 20px;
+    }
+    .doc-card {
+      background: var(--surface); border: 1.5px solid var(--line);
+      border-radius: 12px; padding: 14px 16px;
+      display: flex; align-items: flex-start; gap: 12px;
+      cursor: pointer; transition: all 0.15s; text-align: left; width: 100%;
+    }
+    .doc-card:hover:not(.na) { border-color: var(--navy-3); box-shadow: 0 2px 8px rgba(0,0,0,0.08); transform: translateY(-1px); }
+    .doc-card.na { opacity: 0.42; cursor: default; }
+    .doc-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: #EEF2F8; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; color: var(--navy-2);
+    }
+    .doc-info { flex: 1; min-width: 0; }
+    .doc-title    { font-size: 12px; font-weight: 700; color: var(--ink); line-height: 1.35; margin-bottom: 3px; }
+    .doc-standard { font-size: 11px; color: #4A5568; }
+    .doc-status-badge {
+      flex-shrink: 0; padding: 3px 7px; border-radius: 4px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; align-self: flex-start; white-space: nowrap;
+    }
+    .doc-status-badge.required    { background: var(--navy-1); color: #fff; }
+    .doc-status-badge.recommended { background: var(--gold-bg); color: var(--gold); border: 1px solid var(--gold-border); }
+    .doc-status-badge.na          { background: #F0F2F5; color: #767676; }
+    .risk-pill { flex-shrink: 0; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+    .risk-pill-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .risk-pill-gold  { background: var(--gold-bg);  color: var(--gold);  border: 1px solid var(--gold-border);  }
+    .risk-pill-red   { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-border);   }
+    .checklist-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border-radius: 12px;
+      padding: 16px 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .checklist-counts { font-size: 13px; color: var(--ink-soft); }
+    .checklist-counts strong { color: var(--ink); font-weight: 700; }
+
+    /* ═══ ANIMATIONS ═══ */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeSlideInReverse {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .anim-in         { animation: fadeSlideIn 0.28s ease both; }
+    .anim-in-reverse { animation: fadeSlideInReverse 0.28s ease both; }
+
+    /* ═══ SECTION EYEBROW LABEL ═══ */
+    .section-eyebrow {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--ink-soft); margin-bottom: 12px;
+    }
+
+    /* ═══ EXPORT BUTTON ═══ */
+    .btn-export {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 20px; border-radius: 8px; border: none;
+      background: var(--navy-1); color: #fff;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-export:hover:not(:disabled) { background: var(--navy-2); transform: translateY(-1px); }
+    .btn-export:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* ═══ RESPONSIVE ═══ */
+    @media (max-width: 700px) {
+      .app-wrap {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+      .sidebar-col { position: static; }
+      .landing-phases { grid-template-columns: 1fr; }
+      .class-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+/* ════════════════════════════════════════
+   DATA — QUESTIONS
+════════════════════════════════════════ */
+const QUESTIONS = [
+  {
+    id: 'q1',
+    text: 'What is the primary intended use of this software?',
+    hint: 'Choose the option that best describes the core clinical function.',
+    options: [
+      { id: 'wellness',   label: 'General wellness or lifestyle (fitness, nutrition, stress, sleep)', scores: { fda: 0, mdr: 0, iec: 0 } },
+      { id: 'inform',     label: 'Inform or educate patients/clinicians using non-diagnostic data',   scores: { fda: 1, mdr: 1, iec: 1 } },
+      { id: 'diagnose',   label: 'Detect, diagnose, predict, or screen for a disease or condition',   scores: { fda: 3, mdr: 3, iec: 2 } },
+      { id: 'treat',      label: 'Drive, recommend, or manage treatment decisions directly',           scores: { fda: 4, mdr: 4, iec: 2 } },
+    ],
+  },
+  {
+    id: 'q2',
+    text: 'If the software produces an incorrect result, what is the worst realistic patient outcome?',
+    hint: 'Think about the credible worst-case scenario, not the average case.',
+    options: [
+      { id: 'no_harm',  label: 'No physical harm — discomfort or inconvenience only',                  scores: { fda: 0, mdr: 0, iec: 0 } },
+      { id: 'minor',    label: 'Minor, reversible injury — no hospitalization expected',               scores: { fda: 1, mdr: 1, iec: 1 } },
+      { id: 'serious',  label: 'Serious injury, hospitalization, or permanent impairment',             scores: { fda: 3, mdr: 3, iec: 2 } },
+      { id: 'death',    label: 'Death or irreversible serious deterioration of health',                scores: { fda: 4, mdr: 4, iec: 2 } },
+    ],
+  },
+  {
+    id: 'q3',
+    text: 'Does the software make autonomous decisions, or only support a clinician?',
+    hint: 'Autonomous means the software acts without requiring a human to review and approve its output.',
+    options: [
+      { id: 'no_decision',  label: 'Does not make any clinical decisions or recommendations',            scores: { fda: 0, mdr: 0, iec: 0 } },
+      { id: 'support',      label: 'Decision support — a qualified clinician reviews all outputs',       scores: { fda: 1, mdr: 1, iec: 1 } },
+      { id: 'autonomous',   label: 'Autonomous — acts on or drives decisions without a clinician step',  scores: { fda: 3, mdr: 3, iec: 1 } },
+    ],
+  },
+  {
+    id: 'q4',
+    text: 'Who is the primary end user of this software?',
+    hint: 'Consider who will directly interact with the software interface.',
+    options: [
+      { id: 'lay_user',     label: 'Lay users / general public with no clinical training',              scores: { fda: 1, mdr: 1, iec: 1 } },
+      { id: 'patient',      label: 'Patients managing their own chronic or acute condition',            scores: { fda: 2, mdr: 1, iec: 1 } },
+      { id: 'clinician',    label: 'Licensed clinicians in a healthcare setting',                       scores: { fda: 1, mdr: 1, iec: 0 } },
+      { id: 'specialist',   label: 'Specialist physicians in high-acuity settings (ICU, surgery, ER)',  scores: { fda: 1, mdr: 2, iec: 1 } },
+    ],
+  },
+  {
+    id: 'q5',
+    text: 'Does the software control or drive hardware that contacts or is implanted in the body?',
+    hint: 'E.g., infusion pumps, cardiac stimulators, surgical robots, ventilators.',
+    options: [
+      { id: 'no_hw',     label: 'No — purely software with no hardware control',                       scores: { fda: 0, mdr: 0, iec: 0 } },
+      { id: 'controls',  label: 'Yes — controls or drives a therapeutic or monitoring hardware device', scores: { fda: 5, mdr: 5, iec: 2 } },
+    ],
+  },
+  {
+    id: 'q6',
+    text: 'Does the software use AI or machine learning to generate outputs?',
+    hint: 'Include neural networks, trained models, or any statistical inference that produces clinical outputs.',
+    options: [
+      { id: 'no_ai',       label: 'No AI/ML — deterministic rule-based logic only',                    scores: { fda: 0, mdr: 0, iec: 0 } },
+      { id: 'ai_locked',   label: 'AI/ML present but locked (no learning or updates post-deployment)', scores: { fda: 1, mdr: 1, iec: 1 } },
+      { id: 'ai_adaptive', label: 'Adaptive AI — model updates continuously after deployment',          scores: { fda: 3, mdr: 2, iec: 1 } },
+    ],
+  },
+  {
+    id: 'q7',
+    text: 'Will this software process, store, or transmit patient health data (PHI)?',
+    hint: 'PHI includes names, diagnoses, biometrics, images, or any data linked to an identifiable patient.',
+    options: [
+      { id: 'no_phi',    label: 'No patient data — fully anonymous or aggregate-only',                 scores: { fda: 0, mdr: 0, iec: 0 } },
+      { id: 'phi_local', label: 'PHI processed and stored locally only (on-device, no transmission)',   scores: { fda: 0, mdr: 1, iec: 0 } },
+      { id: 'phi_cloud', label: 'PHI transmitted to or stored in cloud or third-party systems',         scores: { fda: 1, mdr: 1, iec: 1 } },
+    ],
+  },
+  {
+    id: 'q8',
+    text: 'Does this software represent a novel product category, or does a substantially equivalent predicate exist?',
+    hint: 'A predicate device is a previously cleared device with the same intended use and similar technology.',
+    options: [
+      { id: 'predicate',   label: 'A substantially equivalent predicate device exists (FDA 510k path)', scores: { fda: 0, mdr: 0, iec: 0 } },
+      { id: 'de_novo',     label: 'Novel but low-risk — no predicate; De Novo pathway likely',          scores: { fda: 2, mdr: 1, iec: 0 } },
+      { id: 'novel_high',  label: 'Novel and high-risk — breakthrough or first-in-class technology',    scores: { fda: 3, mdr: 2, iec: 0 } },
+    ],
+  },
+];
+
+/* ════════════════════════════════════════
+   DATA — DOCUMENTS & MATRIX
+════════════════════════════════════════ */
+const DOCUMENTS = [
+  {
+    id:'intended-use', title:'Intended Use Statement', standard:'FDA 21 CFR 801 / MDR Annex I §23', iconKey:'target',
+    sections:[
+      { id:'device-name', label:'Device / Software Name',
+        description:'The formal product name as it will appear on regulatory submissions and labeling.',
+        placeholder:'e.g., CardioScan AI — Atrial Fibrillation Detection Software, v2.0',
+        outputTemplate: v => v ? `**Device Name:** ${v.trim()}` : '' },
+      { id:'population', label:'Intended Patient Population',
+        description:'Target population including demographics, relevant conditions, and any contraindicated groups.',
+        placeholder:'e.g., Adult patients (≥18 years) with suspected cardiac arrhythmia presenting to outpatient cardiology clinics...',
+        outputTemplate: v => v ? `**Intended Population:** ${v.trim()}` : '' },
+      { id:'clinical-purpose', label:'Clinical Purpose Statement',
+        description:'One or two specific, falsifiable sentences stating what the device does clinically.',
+        placeholder:'e.g., detect atrial fibrillation from single-lead ECG recordings to assist cardiologists in triage decisions',
+        outputTemplate: v => { if(!v.trim()) return ''; const t=v.trim(); return `**Clinical Purpose:** The software is intended to ${t.replace(/^(the )?(software|system|device) (is intended to )?/i,'')}`; } },
+      { id:'use-environment', label:'Intended Use Environment',
+        description:'Where, by whom, and on what hardware will this software be used?',
+        placeholder:'e.g., Outpatient cardiology clinic; operated by licensed cardiologists; PC running Windows 10+ with Chrome 110+',
+        outputTemplate: v => v ? `**Use Environment:** ${v.trim()}` : '' },
+      { id:'contraindications', label:'Contraindications / Out-of-Scope Uses',
+        description:'Explicitly state what this device must NOT be used for. These limit liability and regulatory scope.',
+        placeholder:'e.g., Not for pediatric patients (<18 years). Not a replacement for 12-lead ECG or clinical judgment...',
+        outputTemplate: v => v ? `**Contraindications:** ${v.trim()}` : '' },
+    ],
+  },
+  {
+    id:'srs', title:'Software Requirements Specification', standard:'IEC 62304 §5.2', iconKey:'list',
+    sections:[
+      { id:'scope', label:'Purpose & Scope',
+        description:'State the software system name, version, and what this SRS covers.',
+        placeholder:'e.g., This SRS defines requirements for CardioScan AI v2.0. It covers all functional, performance, interface, and security requirements...',
+        outputTemplate: v => v ? `## 1. Purpose & Scope\n\n${v.trim()}` : '' },
+      { id:'functional', label:'Functional Requirements',
+        description:'One requirement per line. Auto-prefixed with "The system shall..." and SRS-F-NNN IDs.',
+        placeholder:'accept single-lead ECG input in EDF and CSV formats\ndisplay classification result within 5 seconds of input\nalert the operator if signal quality is below acceptable threshold',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## 2. Functional Requirements\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const id=`SRS-F-${String(i+1).padStart(3,'0')}`; const t=line.trim().replace(/^[-•*]\s*/,''); const req=/^the system shall/i.test(t)?t:`The system shall ${t}`; return `**${id}:** ${req.endsWith('.')?req:req+'.'}`; }).join('\n\n'); } },
+      { id:'performance', label:'Performance Requirements',
+        description:'Quantify performance: response times, accuracy targets, availability. Auto-prefixed with SRS-P-NNN.',
+        placeholder:'respond within 5 seconds under normal operating load\nachieve sensitivity ≥95% and specificity ≥90% on validation dataset\nmaintain 99.5% uptime during scheduled operating hours',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## 3. Performance Requirements\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const id=`SRS-P-${String(i+1).padStart(3,'0')}`; const t=line.trim().replace(/^[-•*]\s*/,''); const req=/^the system shall/i.test(t)?t:`The system shall ${t}`; return `**${id}:** ${req.endsWith('.')?req:req+'.'}`; }).join('\n\n'); } },
+      { id:'interfaces', label:'Interface Requirements',
+        description:'All external interfaces: hardware, software, network, and user. Auto-prefixed with SRS-I-NNN.',
+        placeholder:'accept HL7 FHIR R4 messages via REST API\nexport results as PDF and structured JSON\nsupport OAuth 2.0 authentication with the hospital IdP',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## 4. Interface Requirements\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const id=`SRS-I-${String(i+1).padStart(3,'0')}`; const t=line.trim().replace(/^[-•*]\s*/,''); const req=/^the system shall/i.test(t)?t:`The system shall ${t}`; return `**${id}:** ${req.endsWith('.')?req:req+'.'}`; }).join('\n\n'); } },
+      { id:'security', label:'Security & Privacy Requirements',
+        description:'Authentication, encryption, audit logging, PHI protection. Auto-prefixed with SRS-S-NNN.',
+        placeholder:'encrypt all PHI at rest using AES-256\nauthenticate all users via MFA before granting access\nmaintain immutable audit logs retained for 7 years',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## 5. Security & Privacy Requirements\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const id=`SRS-S-${String(i+1).padStart(3,'0')}`; const t=line.trim().replace(/^[-•*]\s*/,''); const req=/^the system shall/i.test(t)?t:`The system shall ${t}`; return `**${id}:** ${req.endsWith('.')?req:req+'.'}`; }).join('\n\n'); } },
+    ],
+  },
+  {
+    id:'sds', title:'Software Design Specification', standard:'IEC 62304 §5.3', iconKey:'layout',
+    sections:[
+      { id:'arch', label:'Architecture Overview',
+        description:'Describe the top-level architecture: tiers, major subsystems, and their relationships.',
+        placeholder:'e.g., 3-tier web application: React frontend SPA, Node.js REST API, PostgreSQL database. All tiers hosted on AWS within a VPC...',
+        outputTemplate: v => v ? `## 1. Architecture Overview\n\n${v.trim()}` : '' },
+      { id:'components', label:'Software Components / Modules',
+        description:'One component per line. Auto-prefixed with SDS-C-NNN IDs.',
+        placeholder:'ECG Signal Processor — ingests raw ADC data, applies Butterworth noise filter\nAFib Classification Engine — TensorFlow Lite ML model inference layer\nResults Display Module — renders findings and confidence score to clinician UI\nAudit Logger — immutable event log writer',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## 2. Software Components\n*(IEC 62304 §5.3.1)*\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const id=`SDS-C-${String(i+1).padStart(3,'0')}`; const t=line.trim().replace(/^[-•*]\s*/,''); return `**${id}:** ${t}`; }).join('\n\n'); } },
+      { id:'data-flow', label:'Data Flow Description',
+        description:'How data moves through the system from input to output. Include storage points and transformations.',
+        placeholder:'e.g., Raw ECG → Signal Processor (filter + resample) → Feature Extractor (12 features) → ML Model → Confidence Score + Label → Display Module → Audit Log',
+        outputTemplate: v => v ? `## 3. Data Flow\n*(IEC 62304 §5.3.2)*\n\n${v.trim()}` : '' },
+      { id:'interfaces', label:'External Interface Design',
+        description:'API contracts, data formats, and protocols for each external interface.',
+        placeholder:'e.g., REST API — POST /api/v1/analyze: accepts JSON {patientId, ecgData[]}; returns {result, confidence, timestamp}. Schema: OpenAPI 3.0...',
+        outputTemplate: v => v ? `## 4. External Interface Design\n\n${v.trim()}` : '' },
+      { id:'error-handling', label:'Error Handling & Fault Recovery',
+        description:'How the system handles errors, invalid inputs, and failure modes. Reference IEC 62304 §5.3.6.',
+        placeholder:'Signal quality <threshold → display POOR SIGNAL alert, suppress result\nML model timeout (>10s) → display SYSTEM ERROR, log incident, notify operator\nDatabase unavailable → queue results locally, sync on reconnect',
+        outputTemplate: v => v ? `## 5. Error Handling & Fault Recovery\n*(IEC 62304 §5.3.6)*\n\n${v.trim()}` : '' },
+    ],
+  },
+  {
+    id:'risk-mgmt', title:'Risk Management File (FMEA)', standard:'ISO 14971:2019', iconKey:'shield',
+    sections:[
+      { id:'rmp', label:'Risk Management Plan',
+        description:'ISO 14971 §4.4 requires a documented plan before risk analysis begins. Include: intended use scope, severity scale definitions with clinical anchors, probability scale definitions, risk acceptability criteria (S×P thresholds), team roles and responsibilities, and review/update schedule.',
+        placeholder:'Intended Use Scope: This RMP covers [device name] v[X.X], intended for [intended use] as defined in the Intended Use Statement.\n\nSeverity Scale (1–10):\n1–2: Negligible (discomfort, inconvenience)\n3–4: Minor reversible injury\n5–6: Moderate injury requiring medical intervention\n7–8: Serious injury, permanent impairment, or hospitalization\n9–10: Life-threatening or fatal outcome\n\nProbability Scale (1–10):\n1–2: Remote — may occur in exceptional circumstances\n3–4: Unlikely — could occur at some time\n5–6: Possible — might occur at some time\n7–8: Likely — will probably occur in most circumstances\n9–10: Almost certain — expected to occur in most circumstances\n\nRisk Acceptability Criteria:\n- RPN <15: Acceptable — no additional risk controls required\n- RPN 15–39: ALARP — risk must be reduced as far as reasonably practicable\n- RPN ≥40: Unacceptable — mandatory risk control before release\n\nTeam Roles:\n- Risk Management Owner: [name/title]\n- Clinical Review: [name/title]\n- QA/Regulatory Review: [name/title]\n\nReview Schedule: Risk Management File reviewed at each major software release, upon any incident or near-miss, and annually.',
+        outputTemplate: v => v ? `## 0. Risk Management Plan\n*(ISO 14971 §4.4 — Required prior to risk analysis)*\n\n${v.trim()}` : '' },
+      { id:'scope', label:'Risk Management Scope',
+        description:'Define which software version and use scenarios are covered by this risk management activity.',
+        placeholder:'e.g., This risk management file covers CardioScan AI v2.0 for the intended use described in the Intended Use Statement dated 2026-06-01...',
+        outputTemplate: v => v ? `## 1. Scope\n*(ISO 14971 §4)*\n\n${v.trim()}` : '' },
+      { id:'hazards', label:'Hazard Identification',
+        description:'List all foreseeable hazards from software malfunction, misuse, or failure. One hazard per line.',
+        placeholder:'False negative AFib detection — patient not referred for treatment\nFalse positive AFib — unnecessary anticoagulant prescribed\nSystem unavailability during acute cardiac episode\nData corruption leading to wrong patient result displayed',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## 2. Hazard Identification\n*(ISO 14971 §5.2)*\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const t=line.trim().replace(/^[-•*]\s*/,''); return `- **H-${String(i+1).padStart(2,'0')}:** ${t}`; }).join('\n'); } },
+      { id:'fmea', label:'FMEA Risk Analysis Table',
+        description:'ISO 14971:2019 uses Risk = Severity × Probability (S×P). Detection is not an ISO 14971 risk parameter.\nUse the table below to enter each hazard. RPN = S × P (max 100). Thresholds: Low <15, Medium 15–39, High ≥40.',
+        placeholder:'',
+        outputTemplate: v => {
+          if (!v || !v.trim()) return '';
+          const h = '## 3. FMEA Risk Analysis\n*(ISO 14971 §5, S×P method — Detection is NOT an ISO 14971 parameter)*\n\n| # | Failure Mode | Hazardous Situation | Effect on Patient | S (1–10) | P (1–10) | RPN (S×P) | Risk Level | Mitigation / Control | Acceptability |';
+          const sep = '|---|---|---|---|---|---|---|---|---|---|';
+          try {
+            const rows = JSON.parse(v);
+            if (Array.isArray(rows) && rows.length > 0) {
+              return h + '\n' + sep + '\n' + rows.map((r,i) => {
+                const rpn = (r.severity||0)*(r.probability||0);
+                const level = rpn < 15 ? 'Low' : rpn < 40 ? 'Medium' : 'High';
+                const accept = rpn < 15 ? 'Acceptable' : rpn < 40 ? 'ALARP' : 'Unacceptable';
+                return `| ${i+1} | ${r.failureMode||''} | ${r.hazardousSituation||''} | ${r.effect||''} | ${r.severity||'-'} | ${r.probability||'-'} | **${rpn||'-'}** | ${level} | ${r.mitigation||''} | ${accept} |`;
+              }).join('\n');
+            }
+          } catch(e) {}
+          return '';
+        } },
+      { id:'residual', label:'Residual Risk Evaluation',
+        description:'Overall residual risk conclusion per ISO 14971 §8. Is residual risk acceptable given the clinical benefits?',
+        placeholder:'e.g., After implementation of all risk controls listed above, residual risks are judged acceptable. The benefit of early AFib detection outweighs...',
+        outputTemplate: v => v ? `## 4. Residual Risk Evaluation\n*(ISO 14971 §8)*\n\n${v.trim()}` : '' },
+    ],
+  },
+  {
+    id:'vv-plan', title:'Verification & Validation Plan', standard:'IEC 62304 §5.7', iconKey:'test',
+    sections:[
+      { id:'scope', label:'Scope & Objectives',
+        description:'What this V&V plan covers, the software version, and the overall testing strategy.',
+        placeholder:'e.g., This plan covers V&V of CardioScan AI v2.0 prior to initial market release. Verification confirms requirements are met; validation confirms clinical utility...',
+        outputTemplate: v => v ? `## 1. Scope & Objectives\n\n${v.trim()}` : '' },
+      { id:'verification', label:'Verification Test Cases',
+        description:'One test case per line. Auto-formatted with TC-V-NNN IDs. Include what is tested and pass criteria.',
+        placeholder:'Unit test: signal filter function — Pass if SNR improves ≥10 dB on test signal set\nIntegration test: REST API endpoint — Pass if returns HTTP 200 with valid JSON schema within 3s\nSystem test: end-to-end AFib detection — Pass if sensitivity ≥95% on 100-sample test set',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## 2. Verification Test Cases\n*(IEC 62304 §5.5–5.7)*\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const id=`TC-V-${String(i+1).padStart(3,'0')}`; const t=line.trim().replace(/^[-•*]\s*/,''); return `**${id}:** ${t}`; }).join('\n\n'); } },
+      { id:'validation', label:'Validation Activities',
+        description:'Clinical or user validation: how will you confirm the software meets real user needs in realistic conditions?',
+        placeholder:'e.g., Retrospective validation on 500-patient Holter dataset with confirmed AFib diagnoses. 12 participating cardiologists at 3 clinical sites...',
+        outputTemplate: v => v ? `## 3. Validation Activities\n*(IEC 62304 §5.7)*\n\n${v.trim()}` : '' },
+      { id:'acceptance', label:'Acceptance Criteria',
+        description:'Measurable criteria that must ALL be met before release. Reference SRS requirement IDs where possible.',
+        placeholder:'All SRS-F requirements verified by corresponding TC-V test case\nSensitivity ≥95% and specificity ≥90% on validation dataset\nZero open Severity-1 defects at release candidate',
+        outputTemplate: v => v ? `## 4. Acceptance Criteria\n\n${v.trim()}` : '' },
+    ],
+  },
+  {
+    id:'cybersecurity', title:'Cybersecurity Threat Model', standard:'FDA Cyber Guidance 2023 / STRIDE', iconKey:'lock',
+    sections:[
+      { id:'assets', label:'System Assets & Trust Boundary',
+        description:'List all assets (data, processes, keys) and define what is inside vs. outside the security perimeter.',
+        placeholder:'Assets: patient ECG data, ML model weights, audit logs, user credentials, API keys\nTrust boundary: cloud API gateway, database server cluster, admin console\nUntrusted: client browser, external HL7 feeds, third-party identity provider',
+        outputTemplate: v => v ? `## 1. System Assets & Trust Boundary\n\n${v.trim()}` : '' },
+      { id:'stride', label:'STRIDE Threat Analysis',
+        description:'One threat per line, prefixed with its STRIDE category letter (S/T/R/I/D/E). Categories are auto-grouped.',
+        placeholder:'S: Attacker spoofs clinician identity via stolen session token\nT: Attacker tampers with ECG data in transit to alter diagnosis\nR: System fails to log access, enabling repudiation of unauthorized queries\nI: PHI exposed via unencrypted API error response body\nD: DoS flood on classification endpoint prevents results during emergency\nE: Standard user gains admin role via mass-assignment vulnerability',
+        outputTemplate: v => { if(!v.trim()) return ''; const cn={S:'Spoofing',T:'Tampering',R:'Repudiation',I:'Information Disclosure',D:'Denial of Service',E:'Elevation of Privilege'}; const cats={}; v.split('\n').filter(l=>l.trim()).forEach(line=>{ const m=line.match(/^([STRIDE]):\s*/i); const cat=m?m[1].toUpperCase():'T'; if(!cats[cat])cats[cat]=[]; cats[cat].push(line.replace(/^[STRIDE]:\s*/i,'').trim()); }); const out=['## 2. STRIDE Threat Analysis']; Object.entries(cats).forEach(([k,threats])=>{ out.push(`\n### ${k} — ${cn[k]||k}\n`); threats.forEach((t,i)=>out.push(`- **THR-${k}${String(i+1).padStart(2,'0')}:** ${t}`)); }); return out.join('\n'); } },
+      { id:'controls', label:'Security Controls',
+        description:'Controls implemented to mitigate each threat. Reference threat IDs where possible.',
+        placeholder:'MFA enforced for all clinical users (mitigates THR-S01)\nTLS 1.3 for all data in transit; AES-256 at rest (mitigates THR-T01, THR-I01)\nImmutable append-only audit log with hash chaining (mitigates THR-R01)',
+        outputTemplate: v => v ? `## 3. Security Controls\n\n${v.trim()}` : '' },
+      { id:'sbom', label:'Software Bill of Materials (SBOM)',
+        description:'Third-party libraries and their security status. Enter as: Library | Version | Known CVEs | Status',
+        placeholder:'React | 18.2.0 | None | Current\nOpenSSL | 3.1.4 | None | Current\ntensorflow-lite | 2.13.0 | None | Current',
+        outputTemplate: v => { if(!v.trim()) return ''; const h='## 4. Software Bill of Materials (SBOM)\n\n| Library | Version | Known CVEs | Status |\n|---------|---------|------------|--------|'; const rows=v.split('\n').filter(l=>l.trim()).map(line=>{ const [lib='',ver='',cve='None',st='']=line.split('|').map(x=>x.trim()); return `| ${lib} | ${ver} | ${cve} | ${st} |`; }); return `${h}\n${rows.join('\n')}`; } },
+    ],
+  },
+  {
+    id:'usability', title:'Usability Engineering Summary', standard:'IEC 62366-1:2015', iconKey:'users',
+    sections:[
+      { id:'users', label:'Intended Users & Use Environments',
+        description:'Who will use this software, under what conditions, and with what training level. Reference IEC 62366-1 §5.1.',
+        placeholder:'Primary users: licensed cardiologists, ≥2 years ECG experience\nEnvironment: outpatient clinic, standard office lighting, standard PC\nStress factors: time pressure in high-volume clinic; possible interruptions during use',
+        outputTemplate: v => v ? `## 1. Intended Users & Environments\n*(IEC 62366-1 §5.1)*\n\n${v.trim()}` : '' },
+      { id:'use-risks', label:'Use-Related Risk Analysis',
+        description:'Foreseeable use errors and their potential harms. One per line. Reference IEC 62366-1 §5.3.',
+        placeholder:'Clinician interprets low-confidence output as definitive — Potential Harm: missed or incorrect diagnosis\nUser skips signal quality alert and proceeds — Potential Harm: result based on corrupt signal\nUser misreads confidence percentage as accuracy percentage — Potential Harm: over-reliance',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## 2. Use-Related Risk Analysis\n*(IEC 62366-1 §5.3)*\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const t=line.trim().replace(/^[-•*]\s*/,''); return `- **URE-${String(i+1).padStart(2,'0')}:** ${t}`; }).join('\n'); } },
+      { id:'testing', label:'Usability Testing Summary',
+        description:'Formative and summative usability testing results: participant count, scenarios tested, key findings.',
+        placeholder:'e.g., Summative study: 12 cardiologists, 3 clinical sites, 3 simulated ECG scenarios each\nTask completion rate: 100%. Critical use errors observed: 0. Mean time-on-task: 38 seconds...',
+        outputTemplate: v => v ? `## 3. Usability Testing Summary\n*(IEC 62366-1 §5.7–5.9)*\n\n${v.trim()}` : '' },
+      { id:'conclusions', label:'Conclusions',
+        description:'Overall usability conclusion: can the UI be used safely and effectively by the intended user population?',
+        placeholder:'e.g., Based on summative testing, the software interface can be used safely and effectively by licensed cardiologists with standard clinical training...',
+        outputTemplate: v => v ? `## 4. Conclusions\n\n${v.trim()}` : '' },
+    ],
+  },
+  {
+    id:'soup-list', title:'SOUP / COTS Components List', standard:'IEC 62304 §8.1', iconKey:'package',
+    sections:[
+      { id:'identification', label:'SOUP Identification Table',
+        description:'Enter each SOUP/COTS item as: Component | Version | Manufacturer | Purpose | Anomaly List Available?\nOne item per line.',
+        placeholder:'React | 18.2.0 | Meta Platforms | UI rendering | Yes (GitHub)\nNode.js | 20.10.0 | OpenJS Foundation | Backend runtime | Yes (nodejs.org)\nPostgreSQL | 15.4 | PostgreSQL Global Dev Group | Data persistence | Yes (postgresql.org)',
+        outputTemplate: v => { if(!v.trim()) return ''; const h='## SOUP Identification\n*(IEC 62304 §8.1.2)*\n\n| # | Component | Version | Manufacturer | Purpose | Anomaly List |\n|---|-----------|---------|-------------|---------|--------------|'; const rows=v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const [c='',ver='',mfr='',p='',a='']=line.split('|').map(x=>x.trim()); return `| ${i+1} | ${c} | ${ver} | ${mfr} | ${p} | ${a} |`; }); return `${h}\n${rows.join('\n')}`; } },
+      { id:'requirements', label:'Functional Requirements on SOUP',
+        description:'For each SOUP item, which specific functions do you depend on? Required by IEC 62304 §8.1.3.',
+        placeholder:'React: virtual DOM rendering, state management, event handling\nNode.js: HTTP server, crypto module for key management, async I/O\nPostgreSQL: ACID transactions, row-level security, JSON data type support',
+        outputTemplate: v => v ? `## Functional Requirements on SOUP\n*(IEC 62304 §8.1.3)*\n\n${v.trim()}` : '' },
+      { id:'verification', label:'SOUP Anomaly Resolution Process',
+        description:'How you monitor SOUP anomaly lists and respond to newly discovered defects. Reference IEC 62304 §8.1.4.',
+        placeholder:'e.g., SOUP anomaly lists reviewed quarterly and upon any security advisory. CVEs rated CVSS ≥7.0 are remediated within 30 days. A patch record is maintained in the change management system...',
+        outputTemplate: v => v ? `## SOUP Anomaly Resolution\n*(IEC 62304 §8.1.4)*\n\n${v.trim()}` : '' },
+    ],
+  },
+  {
+    id:'traceability', title:'Traceability Matrix', standard:'IEC 62304 §5.5.4', iconKey:'git',
+    sections:[
+      { id:'req-to-design', label:'Requirements → Design Traceability',
+        description:'Map each SRS requirement to its design component. Enter as: SRS-ID | SDS-ID | Notes — one per line.',
+        placeholder:'SRS-F-001 | SDS-C-001 | Signal input requirement implemented in ECG Processor\nSRS-F-002 | SDS-C-002 | Classification requirement implemented in ML Engine\nSRS-P-001 | SDS-C-001, SDS-C-002 | Performance req spans Signal Processor and ML Engine',
+        outputTemplate: v => { if(!v.trim()) return ''; const h='## Requirements → Design Traceability\n*(IEC 62304 §5.3.1)*\n\n| SRS Req. ID | Design Component | Notes |\n|------------|-----------------|-------|'; const rows=v.split('\n').filter(l=>l.trim()).map(line=>{ const [r='',d='',n='']=line.split('|').map(x=>x.trim()); return `| ${r} | ${d} | ${n} |`; }); return `${h}\n${rows.join('\n')}`; } },
+      { id:'req-to-test', label:'Requirements → Test Traceability',
+        description:'Map each SRS requirement to its verification test case. Enter as: SRS-ID | TC-ID | Status — one per line.',
+        placeholder:'SRS-F-001 | TC-V-001 | Pass\nSRS-F-002 | TC-V-002, TC-V-003 | Pass\nSRS-P-001 | TC-V-004 | Pending',
+        outputTemplate: v => { if(!v.trim()) return ''; const h='## Requirements → Test Traceability\n*(IEC 62304 §5.5.4)*\n\n| SRS Req. ID | Test Case ID | Status |\n|------------|--------------|--------|'; const rows=v.split('\n').filter(l=>l.trim()).map(line=>{ const [r='',t='',s='']=line.split('|').map(x=>x.trim()); return `| ${r} | ${t} | ${s} |`; }); return `${h}\n${rows.join('\n')}`; } },
+    ],
+  },
+  {
+    id:'ifu-labeling', title:'Instructions for Use (IFU)', standard:'MDR Annex I §23 / 21 CFR 801', iconKey:'file',
+    sections:[
+      { id:'product-id', label:'Product Identification',
+        description:'Device name, manufacturer, version, UDI if applicable, and date of issue.',
+        placeholder:'Product: CardioScan AI\nManufacturer: Acme Medical Software Inc., 123 Innovation Drive, Boston MA 02101\nVersion: 2.0.1\nDate of Issue: 2026-06-01',
+        outputTemplate: v => v ? `## Product Identification\n\n${v.trim()}` : '' },
+      { id:'indications', label:'Indications for Use',
+        description:'Clear statement of intended use and intended users — should match the Intended Use Statement.',
+        placeholder:'e.g., CardioScan AI is indicated for use by licensed cardiologists to assist in the detection of atrial fibrillation from single-lead ECG recordings...',
+        outputTemplate: v => v ? `## Indications for Use\n\n${v.trim()}` : '' },
+      { id:'warnings', label:'Warnings & Contraindications',
+        description:'All warnings, contraindications, and precautions. One per line — auto-formatted as prominent blocks.',
+        placeholder:'Not intended for pediatric patients under 18 years of age\nDo not use as the sole basis for clinical diagnosis or treatment decisions\nAlways confirm results with additional clinical evidence and professional judgment\nNot validated for use in patients with pacemakers or implantable cardiac devices',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## Warnings & Contraindications\n\n'+v.split('\n').filter(l=>l.trim()).map(line=>{ const t=line.trim().replace(/^[-•*]\s*/,''); return `> **WARNING:** ${t}`; }).join('\n\n'); } },
+      { id:'instructions', label:'Step-by-Step Instructions',
+        description:'Numbered operational steps. Be specific — include what the user must do AND what to expect.',
+        placeholder:'Log in with your institutional credentials and complete MFA verification\nSelect "New Analysis" from the dashboard and enter the patient encounter ID\nConnect the ECG acquisition device or upload a recording in EDF or CSV format\nWait for the signal quality indicator — proceed only if quality shows ACCEPTABLE or GOOD\nClick "Analyze" — results are typically available within 5 seconds\nReview the classification label AND the confidence score together\nAlways apply clinical judgment — document the result and your clinical decision separately',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## Instructions for Use\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const t=line.trim().replace(/^[-•*\d.]\s*/,''); return `${i+1}. ${t}`; }).join('\n'); } },
+      { id:'technical', label:'Technical Specifications',
+        description:'Hardware requirements, supported OS/browser, network requirements, input formats.',
+        placeholder:'OS: Windows 10+ or macOS 12+\nBrowser: Chrome 110+ or Edge 110+ (latest stable)\nNetwork: HTTPS required, minimum 5 Mbps recommended\nInput formats: EDF+, CSV (column header: time, ecg_mv), direct USB device',
+        outputTemplate: v => v ? `## Technical Specifications\n\n${v.trim()}` : '' },
+    ],
+  },
+  {
+    id:'sdp', title:'Software Development Plan', standard:'IEC 62304 §4.4', iconKey:'list',
+    sections:[
+      { id:'overview', label:'Development Plan Overview',
+        description:'Document the software development lifecycle model, development standards, and overall approach for this project. Reference IEC 62304 §4.4.',
+        placeholder:'e.g., This Software Development Plan (SDP) governs development of [device] under IEC 62304:2006+AMD1:2015. Development follows an iterative model with defined release gates...',
+        outputTemplate: v => v ? `## 1. Development Overview\n*(IEC 62304 §4.4)*\n\n${v.trim()}` : '' },
+      { id:'activities', label:'Development Activities & Deliverables',
+        description:'List the planned development activities (requirements, architecture, detailed design, unit test, integration, system test) and the deliverable for each.',
+        placeholder:'Requirements — SRS document\nArchitecture Design — SDS (software design specification)\nUnit Implementation & Unit Test — code + unit test reports\nIntegration & Integration Test — integration test report\nSystem Test — V&V report\nRelease — release record, SOUP anomaly review, risk file update',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## 2. Development Activities\n*(IEC 62304 §5)*\n\n'+v.split('\n').filter(l=>l.trim()).map(line=>{ const [act='',del='']=line.split('—').map(x=>x.trim()); return `- **${act}** → ${del}`; }).join('\n'); } },
+      { id:'tools', label:'Development Tools & Environment',
+        description:'IDE, version control, CI/CD, test frameworks, and any validated tools. Required by IEC 62304 §4.4.3.',
+        placeholder:'Version control: Git (GitHub)\nIDE: Visual Studio Code 1.88\nTest framework: Jest 29\nCI/CD: GitHub Actions\nStatic analysis: ESLint\nBuild tool: Vite 5.x',
+        outputTemplate: v => v ? `## 3. Development Tools\n*(IEC 62304 §4.4.3)*\n\n${v.trim()}` : '' },
+      { id:'roles', label:'Team Roles & Responsibilities',
+        description:'Who is responsible for each IEC 62304 role: developer, tester, risk manager, QA, regulatory. Required by IEC 62304 §4.4.2.',
+        placeholder:'Software Lead: [Name] — architecture, code review, design approval\nDeveloper(s): [Names] — implementation, unit tests\nTest Lead: [Name] — V&V plan, test execution\nRisk Manager: [Name] — ISO 14971 FMEA, risk controls\nRegulatory: [Name] — classification, submission package',
+        outputTemplate: v => v ? `## 4. Team Roles\n*(IEC 62304 §4.4.2)*\n\n${v.trim()}` : '' },
+    ],
+  },
+  {
+    id:'cer', title:'Clinical Evaluation Report (CER)', standard:'MDR Article 61 / MDCG 2020-6', iconKey:'file',
+    sections:[
+      { id:'scope', label:'CER Scope & Device Description',
+        description:'Define the device, its intended purpose, and what clinical data this CER covers. Required for all MDR classes (Article 61).',
+        placeholder:'Device: [name and version]\nIntended Purpose: [clinical purpose statement — match Intended Use Statement]\nCER Scope: This CER evaluates clinical evidence supporting the safety and performance of [device] for the intended purpose above.',
+        outputTemplate: v => v ? `## 1. CER Scope & Device Description\n*(MDR Article 61, MDCG 2020-6 §2)*\n\n${v.trim()}` : '' },
+      { id:'clinical-data', label:'Clinical Data Sources',
+        description:'List all clinical data sources considered: clinical investigations, literature search results, post-market data, equivalent device data. Per MDCG 2020-6 §6.',
+        placeholder:'Literature search: PubMed search conducted [date]; search terms: [terms]; [N] publications identified; [N] included\nClinical investigation: [study name], [N] subjects, [design]\nEquivalent device: [device name], manufacturer [X], equivalence demonstrated for [technical/biological/clinical characteristics]\nPost-market: [surveillance data summary if available]',
+        outputTemplate: v => v ? `## 2. Clinical Data Sources\n*(MDCG 2020-6 §6)*\n\n${v.trim()}` : '' },
+      { id:'appraisal', label:'Clinical Data Appraisal',
+        description:'Assess the quality, relevance, and level of evidence of each data source. Per MDCG 2020-6 §7.',
+        placeholder:'Each clinical data source is appraised for: study design quality, subject population relevance, outcome measure validity, and risk of bias.\n[For each source, summarize quality assessment and applicable limitations]',
+        outputTemplate: v => v ? `## 3. Clinical Data Appraisal\n*(MDCG 2020-6 §7)*\n\n${v.trim()}` : '' },
+      { id:'conclusions', label:'Clinical Evaluation Conclusions',
+        description:'Conclude whether clinical evidence demonstrates conformity with general safety and performance requirements (MDR Annex I). Required to explicitly address: safety, performance, benefit-risk, and residual risks.',
+        placeholder:'Based on the clinical data reviewed above:\n- Safety: [conclusion on clinical safety]\n- Performance: [conclusion on clinical performance against intended purpose]\n- Benefit-risk: [benefits outweigh residual risks because...]\n- Residual risks: [identified residual risks and their acceptability per the Risk Management File]\n\nConclusion: The available clinical evidence is sufficient to demonstrate conformity with MDR Annex I for the intended purpose.',
+        outputTemplate: v => v ? `## 4. Clinical Evaluation Conclusions\n*(MDR Article 61, MDR Annex I §1)*\n\n${v.trim()}` : '' },
+    ],
+  },
+  {
+    id:'pms-plan', title:'Post-Market Surveillance Plan', standard:'MDR Article 83 / FDA 21 CFR 803', iconKey:'shield',
+    sections:[
+      { id:'scope', label:'PMS Plan Scope',
+        description:'Define what post-market surveillance covers: which device, which markets, which surveillance activities.',
+        placeholder:'This Post-Market Surveillance Plan covers [device name] v[X.X] from initial release through the end of the device lifecycle. Markets: EU (MDR), USA (FDA). Surveillance period: ongoing.',
+        outputTemplate: v => v ? `## 1. PMS Plan Scope\n*(MDR Article 83, MDR Annex III)*\n\n${v.trim()}` : '' },
+      { id:'methods', label:'PMS Methods & Data Sources',
+        description:'List all planned PMS data sources: complaint handling, literature review, registry data, clinical feedback, user surveys. Per MDR Annex III §1.1.',
+        placeholder:'Complaint handling: customer complaints logged in [system]; processed within [X] days; serious adverse events reported per MDR Article 87 / FDA 21 CFR 803\nLiterature surveillance: quarterly PubMed review for [device type] and equivalent devices\nField safety: monitoring for field safety corrective actions (FSCAs) in [device category]\nUser feedback: annual user satisfaction survey; analysis of support tickets\nRegistry: [registry name if applicable]',
+        outputTemplate: v => v ? `## 2. PMS Methods & Data Sources\n*(MDR Annex III §1.1)*\n\n${v.trim()}` : '' },
+      { id:'evaluation', label:'PMS Evaluation & Reporting',
+        description:'How PMS data will be analyzed, what triggers a PMCF or corrective action, and reporting obligations (PSUR for MDR, MDR reports for FDA).',
+        placeholder:'Annual PMS evaluation: compiled data reviewed against pre-defined safety and performance thresholds from the Risk Management Plan.\nPeriodic Safety Update Report (PSUR): produced annually for Class IIa and above per MDR Article 86.\nFSCA trigger criteria: [define thresholds that require a field safety corrective action]\nFDA MDR reporting: serious adverse events reported within [30 days]; malfunction reports within [30 days].',
+        outputTemplate: v => v ? `## 3. PMS Evaluation & Reporting\n*(MDR Article 85–86, FDA 21 CFR 803)*\n\n${v.trim()}` : '' },
+    ],
+  },
+  {
+    id:'pccp', title:'Predetermined Change Control Plan (PCCP)', standard:'FDA AI/ML Action Plan 2024', iconKey:'git',
+    sections:[
+      { id:'description', label:'Description of Planned Changes',
+        description:'Identify the specific types of modifications anticipated for the AI/ML algorithm, including retraining scope, drift thresholds, and performance update triggers. Required for adaptive SaMD per FDA AI/ML Action Plan 2024.',
+        placeholder:'This PCCP covers planned modifications to the [model name] machine learning algorithm in [device name]. Anticipated modifications include:\n1. Periodic retraining on new real-world data to address model drift\n2. Threshold recalibration for sensitivity/specificity targets\n3. Sub-population performance optimization for [population segment]\n\nModifications NOT covered by this PCCP (require new submission): changes to intended use, new patient populations, new hardware platform.',
+        outputTemplate: v => v ? `## 1. Description of Planned Changes\n*(FDA AI/ML Action Plan 2024)*\n\n${v.trim()}` : '' },
+      { id:'impact', label:'Assessment of Change Impact',
+        description:'For each planned change type, assess: expected performance impact, potential new risks, and whether the change would require new clinical data.',
+        placeholder:'Change type: Retraining on updated real-world data\n- Expected impact: Maintain or improve sensitivity and specificity\n- New risks introduced: Possible distribution shift if new data does not match original training distribution\n- Clinical data required: No — covered by existing validation dataset if performance thresholds are maintained\n- Risk controls: Performance comparison against locked baseline on holdout test set before deployment',
+        outputTemplate: v => v ? `## 2. Change Impact Assessment\n*(FDA AI/ML Action Plan 2024)*\n\n${v.trim()}` : '' },
+      { id:'verification', label:'Change Verification & Validation Protocol',
+        description:'Define the testing and performance thresholds that must be met before a planned change is deployed. Include rollback criteria.',
+        placeholder:'Before any PCCP-covered modification is deployed:\n1. Retrained model must meet or exceed baseline performance on holdout test set (sensitivity ≥[X]%, specificity ≥[X]%)\n2. No regression in defined sub-population performance metrics\n3. V&V report produced and approved by Risk Manager and Software Lead\n4. Risk Management File updated if any new hazard identified\n5. Rollback procedure: previous model version retained for [30] days post-deployment; rollback trigger: >2% drop in real-world performance monitoring metric within 30 days',
+        outputTemplate: v => v ? `## 3. Verification & Validation Protocol\n*(FDA AI/ML Action Plan 2024)*\n\n${v.trim()}` : '' },
+    ],
+  },
+];
+
+const DOC_MATRIX = {
+  'intended-use':  { 'FDA-I':'required',     'FDA-I-EX':'required',     'FDA-II':'required',     'FDA-III':'required',
+                     'MDR-I':'required',      'MDR-IIa':'required',      'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':'required',      'IEC-B':'required',        'IEC-C':'required'     },
+  'srs':           { 'FDA-I':'recommended',   'FDA-I-EX':'recommended',  'FDA-II':'required',     'FDA-III':'required',
+                     'MDR-I':'recommended',   'MDR-IIa':'required',      'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':'recommended',   'IEC-B':'required',        'IEC-C':'required'     },
+  'sds':           { 'FDA-I':null,            'FDA-I-EX':'recommended',  'FDA-II':'required',     'FDA-III':'required',
+                     'MDR-I':null,            'MDR-IIa':'recommended',   'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':null,            'IEC-B':'recommended',     'IEC-C':'required'     },
+  'risk-mgmt':     { 'FDA-I':null,            'FDA-I-EX':'recommended',  'FDA-II':'required',     'FDA-III':'required',
+                     'MDR-I':'recommended',   'MDR-IIa':'required',      'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':null,            'IEC-B':'required',        'IEC-C':'required'     },
+  'vv-plan':       { 'FDA-I':null,            'FDA-I-EX':'recommended',  'FDA-II':'required',     'FDA-III':'required',
+                     'MDR-I':null,            'MDR-IIa':'recommended',   'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':null,            'IEC-B':'required',        'IEC-C':'required'     },
+  'cybersecurity': { 'FDA-I':'recommended',    'FDA-I-EX':'recommended',  'FDA-II':'required',     'FDA-III':'required',
+                     'MDR-I':null,            'MDR-IIa':'recommended',   'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':null,            'IEC-B':'recommended',     'IEC-C':'required'     },
+  'usability':     { 'FDA-I':null,            'FDA-I-EX':'recommended',  'FDA-II':'required',     'FDA-III':'required',
+                     'MDR-I':null,            'MDR-IIa':'required',      'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':null,            'IEC-B':'recommended',     'IEC-C':'required'     },
+  'soup-list':     { 'FDA-I':null,            'FDA-I-EX':null,           'FDA-II':'recommended',  'FDA-III':'required',
+                     'MDR-I':null,            'MDR-IIa':'recommended',   'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':null,            'IEC-B':'required',        'IEC-C':'required'     },
+  'traceability':  { 'FDA-I':null,            'FDA-I-EX':null,           'FDA-II':'recommended',  'FDA-III':'required',
+                     'MDR-I':null,            'MDR-IIa':null,            'MDR-IIb':'recommended', 'MDR-III':'required',
+                     'IEC-A':null,            'IEC-B':'recommended',     'IEC-C':'required'     },
+  'ifu-labeling':  { 'FDA-I':'recommended',   'FDA-I-EX':'recommended',  'FDA-II':'required',     'FDA-III':'required',
+                     'MDR-I':'required',      'MDR-IIa':'required',      'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':'recommended',   'IEC-B':'recommended',     'IEC-C':'required'     },
+  'sdp':           { 'FDA-I':null,            'FDA-I-EX':'recommended',  'FDA-II':'required',     'FDA-III':'required',
+                     'MDR-I':null,            'MDR-IIa':'required',      'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':null,            'IEC-B':'required',        'IEC-C':'required'     },
+  'cer':           { 'FDA-I':null,            'FDA-I-EX':null,           'FDA-II':'recommended',  'FDA-III':'recommended',
+                     'MDR-I':'required',      'MDR-IIa':'required',      'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':null,            'IEC-B':null,              'IEC-C':null           },
+  'pms-plan':      { 'FDA-I':null,            'FDA-I-EX':null,           'FDA-II':'recommended',  'FDA-III':'required',
+                     'MDR-I':'recommended',   'MDR-IIa':'required',      'MDR-IIb':'required',    'MDR-III':'required',
+                     'IEC-A':null,            'IEC-B':null,              'IEC-C':null           },
+  'pccp':          { 'FDA-I':null,            'FDA-I-EX':null,           'FDA-II':null,           'FDA-III':null,
+                     'MDR-I':null,            'MDR-IIa':null,            'MDR-IIb':null,          'MDR-III':null,
+                     'IEC-A':null,            'IEC-B':null,              'IEC-C':null,
+                     '_adaptive': 'required' },
+};
+
+function resolveDocStatus(docId, classification) {
+  if (!classification) return null;
+  const { fdaClass, mdrClass, iecClass, isAdaptiveAI } = classification;
+  const matrix = DOC_MATRIX[docId] || {};
+  // PCCP is required only for adaptive AI regardless of class
+  if (docId === 'pccp') return isAdaptiveAI ? 'required' : null;
+  const levels = [fdaClass.code, mdrClass.code, iecClass.code].map(c => matrix[c] || null);
+  if (levels.includes('required')) return 'required';
+  if (levels.includes('recommended')) return 'recommended';
+  return null;
+}
+
+/* ════════════════════════════════════════
+   PILOT SCENARIOS
+════════════════════════════════════════ */
+const SCENARIOS = [
+  {
+    id: 'wellness',
+    name: 'FitLife',
+    subtitle: 'General Wellness Tracker',
+    tag: 'Class I · Low Risk',
+    tagColor: 'green',
+    description: 'Step counter & activity monitor for healthy adults. No clinical decisions, no PHI, no AI.',
+    answers: { q1:'wellness', q2:'no_harm', q3:'no_decision', q4:'lay_user', q5:'no_hw', q6:'no_ai', q7:'no_phi', q8:'predicate' },
+    docData: {
+      'intended-use': {
+        'device-name': 'FitLife Wellness Tracker v1.0',
+        'population': 'Healthy adults (≥18 years) seeking to monitor daily physical activity levels for lifestyle improvement purposes.',
+        'clinical-purpose': 'track daily step count, distance walked, and estimated caloric expenditure to support healthy lifestyle habits in healthy adults',
+        'use-environment': 'Personal smartphone (iOS 15+ or Android 11+); operated independently by the user at any time and location without clinical supervision.',
+        'contraindications': 'Not intended for patients with medical conditions requiring clinical monitoring. Not a medical device and does not provide medical advice, clinical diagnosis, or treatment recommendations.',
+      },
+    },
+  },
+  {
+    id: 'dss',
+    name: 'DermScan AI',
+    subtitle: 'Skin Lesion Decision Support',
+    tag: 'Class II · Moderate Risk',
+    tagColor: 'gold',
+    description: 'AI-assisted dermoscopy for dermatologists. Locked model, clinician reviews all outputs before action.',
+    answers: { q1:'diagnose', q2:'minor', q3:'support', q4:'specialist', q5:'no_hw', q6:'ai_locked', q7:'phi_cloud', q8:'de_novo' },
+    docData: {
+      'intended-use': {
+        'device-name': 'DermScan AI — Skin Lesion Analysis Software v2.1',
+        'population': 'Adult patients (≥18 years) presenting to dermatology clinics with suspicious melanocytic skin lesions requiring triage evaluation.',
+        'clinical-purpose': 'analyze dermoscopic images and classify skin lesions as malignant or benign to support dermatologist triage decisions. A licensed dermatologist must review and approve all outputs prior to any clinical action.',
+        'use-environment': 'Outpatient dermatology clinic; operated by licensed dermatologists or trained dermatology nurses on a calibrated desktop workstation. Results are reviewed before any clinical decision.',
+        'contraindications': 'Not for use in pediatric patients (<18 years). Not a replacement for clinical examination or histopathological diagnosis. Must not be used as sole basis for any clinical decision.',
+      },
+      'srs': {
+        'functional': 'accept dermoscopic image uploads in JPEG, PNG, and DICOM format\nanalyze each image and return a binary malignant/benign classification\ndisplay a confidence score (0–100%) alongside each classification\nallow the reviewing clinician to accept, reject, or override the classification\nmaintain an audit trail of all analyses and clinician review decisions',
+      },
+    },
+  },
+  {
+    id: 'autonomous',
+    name: 'CardioScan',
+    subtitle: 'Autonomous AFib Detector',
+    tag: 'Class III · High Risk',
+    tagColor: 'red',
+    description: 'Adaptive AI autonomously detects atrial fibrillation from a wearable ECG. Patient-facing, cloud-connected, no clinician review step.',
+    answers: { q1:'diagnose', q2:'serious', q3:'autonomous', q4:'patient', q5:'no_hw', q6:'ai_adaptive', q7:'phi_cloud', q8:'novel_high' },
+    docData: {
+      'intended-use': {
+        'device-name': 'CardioScan Atrial Fibrillation Detection Software v3.0',
+        'population': 'Adults (≥22 years) prescribed cardiac rhythm monitoring by a cardiologist. Excludes patients with pacemakers, ICDs, or other implantable cardiac devices.',
+        'clinical-purpose': 'detect atrial fibrillation from single-lead ECG recordings captured by a compatible wearable device, and autonomously notify the patient and prescribing physician of a potential AFib episode requiring clinical evaluation',
+        'use-environment': 'Patient home and ambulatory environments. Runs on iOS 16+ or Android 12+ paired with a compatible wearable ECG patch. Prescribing cardiologist monitors results via a secure web dashboard.',
+        'contraindications': 'Not validated for patients with pacemakers, ICD, or implantable cardiac devices. Not for pediatric use. Not for use without a valid physician prescription. Results must trigger clinical follow-up, not autonomous treatment.',
+      },
+      'risk-mgmt': {
+        'hazards': 'False negative AFib detection — patient misses notification of active arrhythmia episode\nFalse positive AFib detection — patient experiences unnecessary anxiety; physician schedules avoidable workup\nAdaptive model drift post-deployment — classification accuracy degrades for sub-populations not in original training set\nCloud service unavailability — patient ECG not processed during acute episode\nData transmission failure — notification not delivered to physician during active AFib episode',
+      },
+    },
+  },
+  {
+    id: 'device-control',
+    name: 'InsulinAI',
+    subtitle: 'Closed-Loop Insulin Pump Controller',
+    tag: 'Class III · Highest Risk',
+    tagColor: 'red',
+    description: 'AI controls insulin delivery via connected pump. Autonomous therapy decisions with direct life-critical hardware control.',
+    answers: { q1:'treat', q2:'death', q3:'autonomous', q4:'patient', q5:'controls', q6:'ai_locked', q7:'phi_cloud', q8:'predicate' },
+    docData: {
+      'intended-use': {
+        'device-name': 'InsulinAI Closed-Loop Delivery Controller v1.0',
+        'population': 'Patients with Type 1 diabetes (≥7 years) currently using insulin pump therapy under active endocrinologist supervision.',
+        'clinical-purpose': 'autonomously calculate and command insulin bolus and basal rate adjustments to a compatible insulin pump based on continuous glucose monitor readings, with the goal of maintaining target glycemic range (70–180 mg/dL) and reducing hypoglycemic episodes',
+        'use-environment': 'Patient home, work, and ambulatory environments. Dedicated handheld controller paired via Bluetooth with a compatible CGM sensor and insulin pump. Endocrinologist adjusts algorithm parameters and safety limits during clinic visits.',
+        'contraindications': 'Not for patients with Type 2 diabetes or other diabetes subtypes. Not for patients with impaired hypoglycemia awareness without physician-enabled override mode. Requires compatible CGM with ≥95% sensor uptime. Must be used under active physician supervision with defined escalation plan.',
+      },
+      'risk-mgmt': {
+        'hazards': 'Algorithm delivers excess insulin — severe hypoglycemia, loss of consciousness, death\nAlgorithm fails to deliver insulin during hyperglycemic episode — diabetic ketoacidosis\nBluetooth communication loss — pump receives last valid command; stale dosing continues\nCGM sensor failure — algorithm receives no glucose input; defaults to suspend mode\nBattery failure of controller device — insulin delivery suspended without patient notification',
+      },
+    },
+  },
+];
+
+/* ════════════════════════════════════════
+   CLASSIFICATION ENGINE
+════════════════════════════════════════ */
+function classify(answers) {
+  let fda = 0, mdr = 0, iec = 0;
+
+  QUESTIONS.forEach(q => {
+    const sel = q.options.find(o => o.id === answers[q.id]);
+    if (sel) {
+      fda += sel.scores.fda;
+      mdr += sel.scores.mdr;
+      iec += sel.scores.iec;
+    }
+  });
+
+  // Hard overrides
+  if (answers.q5 === 'controls') {
+    fda = Math.max(fda, 14);
+    mdr = Math.max(mdr, 14);
+    iec = Math.max(iec, 4);
+  }
+  if (answers.q1 === 'treat' && answers.q3 === 'autonomous') {
+    fda = Math.max(fda, 9);
+    mdr = Math.max(mdr, 9);
+  }
+  // Locked AI diagnostic with clinician review and predicate → cap at FDA Class II
+  // Every locked AI device authorized by FDA in 2024 was Class II (510k or De Novo), not PMA.
+  if (answers.q3 === 'support' && answers.q6 === 'ai_locked' && answers.q8 === 'predicate' && answers.q5 !== 'controls') {
+    fda = Math.min(fda, 8);
+  }
+
+  // FDA mapping
+  let fdaClass;
+  if (fda <= 1)       fdaClass = { badge: 'I',    label: 'General Wellness / Enforcement Discretion', path: 'No submission required',         color: 'green', code: 'FDA-I'    };
+  else if (fda <= 3)  fdaClass = { badge: 'I',    label: '510(k)-Exempt',                             path: 'Class I Exempt listing',         color: 'green', code: 'FDA-I-EX' };
+  else if (fda <= 8)  fdaClass = { badge: 'II',   label: '510(k) or De Novo Required',                path: '510(k) premarket notification',  color: 'gold',  code: 'FDA-II'   };
+  else                fdaClass = { badge: 'III',  label: 'PMA Required',                              path: 'Premarket Approval (PMA)',        color: 'red',   code: 'FDA-III'  };
+
+  // EU MDR mapping (Rule 11)
+  let mdrClass;
+  if (mdr <= 2)       mdrClass = { badge: 'I',    label: 'Class I (MDR Rule 11)',   path: 'Self-certification (no Notified Body)', color: 'green', code: 'MDR-I'   };
+  else if (mdr <= 6)  mdrClass = { badge: 'IIa',  label: 'Class IIa (MDR Rule 11)', path: 'Notified Body required',               color: 'gold',  code: 'MDR-IIa' };
+  else if (mdr <= 11) mdrClass = { badge: 'IIb',  label: 'Class IIb (MDR Rule 11)', path: 'Notified Body + Type Examination',     color: 'gold',  code: 'MDR-IIb' };
+  else                mdrClass = { badge: 'III',  label: 'Class III (MDR Rule 11)', path: 'Notified Body + Design Dossier',       color: 'red',   code: 'MDR-III' };
+
+  // IEC 62304 mapping
+  let iecClass;
+  if (iec <= 1)       iecClass = { badge: 'A', label: 'Class A — No injury possible',              color: 'green', code: 'IEC-A' };
+  else if (iec <= 3)  iecClass = { badge: 'B', label: 'Class B — Non-serious injury possible',     color: 'gold',  code: 'IEC-B' };
+  else                iecClass = { badge: 'C', label: 'Class C — Serious injury or death possible', color: 'red',   code: 'IEC-C' };
+
+  // Reasoning summary
+  const reasoning = buildReasoning(answers, { fdaClass, mdrClass, iecClass, scores: { fda, mdr, iec } });
+
+  return { fdaClass, mdrClass, iecClass, scores: { fda, mdr, iec }, reasoning, isAdaptiveAI: answers.q6 === 'ai_adaptive' };
+}
+
+function buildReasoning(answers, result) {
+  const parts = [];
+  const q1ans = QUESTIONS[0].options.find(o => o.id === answers.q1);
+  const q2ans = QUESTIONS[1].options.find(o => o.id === answers.q2);
+  if (q1ans) parts.push(`Primary use classified as ${q1ans.label.split('(')[0].trim()}`);
+  if (q2ans) parts.push(`worst-case patient harm assessed as ${q2ans.label.split('—')[0].trim()}`);
+  if (answers.q5 === 'controls') parts.push(`hardware control override applied (automatic Class III / IEC-C)`);
+  if (answers.q6 === 'ai_adaptive') parts.push(`adaptive AI/ML detected (elevated regulatory scrutiny)`);
+  parts.push(`aggregate scores — FDA: ${result.scores.fda}, EU MDR: ${result.scores.mdr}, IEC 62304: ${result.scores.iec}`);
+  return parts.join('; ') + '.';
+}
+
+/* ════════════════════════════════════════
+   LOCAL STORAGE
+════════════════════════════════════════ */
+const LS = {
+  ANSWERS:    'samd_answers',
+  CLASS:      'samd_class',
+  PHASE:      'samd_phase',
+  ACTIVE_DOC: 'samd_active_doc',
+  DOCS:       'samd_docs',
+};
+const SCHEMA_VERSION = 2;
+
+function lsGet(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch(e) { return fallback; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+}
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  return fallbackCopy(text);
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:-9999px;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); return Promise.resolve(); }
+  catch(e) { return Promise.reject(e); }
+  finally { document.body.removeChild(ta); }
+}
+
+function lsClear() {
+  Object.values(LS).forEach(k => { try { localStorage.removeItem(k); } catch(e) {} });
+}
+
+/* ════════════════════════════════════════
+   ICONS (inline SVG)
+════════════════════════════════════════ */
+const ChevRight = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="9 18 15 12 9 6"/>
+  </svg>
+);
+const ChevLeft = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="15 18 9 12 15 6"/>
+  </svg>
+);
+const CheckCircle = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+    <polyline points="22 4 12 14.01 9 11.01"/>
+  </svg>
+);
+
+const IconTarget  = ({sz=18}) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>;
+const IconList    = ({sz=18}) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>;
+const IconLayout  = ({sz=18}) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>;
+const IconShield  = ({sz=18}) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>;
+const IconTest    = ({sz=18}) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>;
+const IconLock    = ({sz=18}) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>;
+const IconUsers   = ({sz=18}) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+const IconPackage = ({sz=18}) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>;
+const IconGit     = ({sz=18}) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>;
+const IconFile    = ({sz=18}) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>;
+
+const DOC_ICONS = { target: IconTarget, list: IconList, layout: IconLayout, shield: IconShield, test: IconTest, lock: IconLock, users: IconUsers, package: IconPackage, git: IconGit, file: IconFile };
+
+/* ════════════════════════════════════════
+   PROGRESS BAR
+════════════════════════════════════════ */
+function ProgressBar({ phase, onNavigate }) {
+  const steps = [
+    { id: 'classify',  label: 'CLASSIFY',  target: 'classify'  },
+    { id: 'results',   label: 'RESULTS',   target: 'results'   },
+    { id: 'checklist', label: 'CHECKLIST', target: 'checklist' },
+    { id: 'build',     label: 'BUILD',     target: 'build'     },
+  ];
+  const order = { landing: -1, classify: 0, results: 1, checklist: 2, build: 3 };
+  const cur = order[phase] ?? -1;
+
+  return (
+    <div id="progress-bar-host">
+      <span className="pb-logo">SaMD-CE</span>
+      <div className="pb-steps">
+        {steps.map((s, i) => {
+          const isDone   = cur > i;
+          const isActive = cur === i;
+          const canClick = isDone && onNavigate;
+          return (
+            <React.Fragment key={s.id}>
+              {i > 0 && <span className="pb-sep">›</span>}
+              {canClick ? (
+                <button
+                  type="button"
+                  className={`pb-step done`}
+                  onClick={() => onNavigate(s.target)}
+                  aria-label={`Go back to ${s.label}`}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: 0.85 }}
+                >
+                  <div className="pb-step-num">✓</div>
+                  {s.label}
+                </button>
+              ) : (
+                <div className={`pb-step ${isActive ? 'active' : ''}`}>
+                  <div className="pb-step-num">{i + 1}</div>
+                  {s.label}
+                </div>
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   SIDEBAR
+════════════════════════════════════════ */
+function Sidebar({ classification, onReset }) {
+  return (
+    <div className="sidebar-card">
+      <div className="sidebar-title">Classification Result</div>
+      {classification ? (
+        <>
+          {[
+            { fw: 'FDA 21 CFR', cls: classification.fdaClass },
+            { fw: 'EU MDR',     cls: classification.mdrClass },
+            { fw: 'IEC 62304',  cls: classification.iecClass },
+          ].map(({ fw, cls }) => (
+            <div className="sidebar-badge-row" key={fw}>
+              <div className="sidebar-fw-label">{fw}</div>
+              <div style={{ flex: 1 }}>
+                <span className={`sidebar-class-pill pill-${cls.color}`}>
+                  Class {cls.badge}
+                </span>
+                <div className="sidebar-class-desc" style={{ marginTop: 4 }}>{cls.label}</div>
+              </div>
+            </div>
+          ))}
+          <button
+            onClick={onReset}
+            style={{ marginTop: 14, width: '100%', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)', borderRadius: 7, padding: '8px 0', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+          >
+            ↺ Start Over
+          </button>
+        </>
+      ) : (
+        <div className="sidebar-empty">
+          Complete the classification questionnaire to see your regulatory class here.
+        </div>
+      )}
+      <div className="sidebar-disclaimer">
+        This tool provides preliminary guidance only. It is not a substitute for qualified regulatory counsel. Consult a regulatory affairs professional before any FDA/MDR submission.
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   LANDING SCREEN
+════════════════════════════════════════ */
+function LandingScreen({ onStart, onLoadScenario, animClass='anim-in' }) {
+  return (
+    <div className={animClass}>
+      <div className="landing-hero">
+        <div className="landing-badge">SaMD Compliance Engine · v1.0</div>
+        <h1>Universal Medical<br/>App Advisor</h1>
+        <p>
+          Automatically classify your medical software under FDA 21 CFR 820, EU MDR 2017/745,
+          and IEC 62304 — then generate the Design History File (DHF) documents required for submission.
+        </p>
+        <div className="landing-phases">
+          {[
+            { num: '01', title: 'Classify', desc: '8 guided questions determine your FDA, EU MDR, and IEC 62304 regulatory class.' },
+            { num: '02', title: 'Checklist', desc: 'Get a tailored list of mandatory and recommended DHF documents for your class.' },
+            { num: '03', title: 'Build', desc: 'Draft each document section by section. Export as audit-ready Markdown.' },
+          ].map(p => (
+            <div className="landing-phase-card" key={p.num}>
+              <div className="landing-phase-num">Phase {p.num}</div>
+              <h3>{p.title}</h3>
+              <p>{p.desc}</p>
+            </div>
+          ))}
+        </div>
+        <button className="btn-primary" onClick={onStart}>
+          Begin Classification <ChevRight />
+        </button>
+      </div>
+
+      <div className="disclaimer-banner" style={{ marginBottom: 24 }}>
+        <strong>Regulatory Disclaimer:</strong> This tool provides preliminary guidance only and does not constitute legal or regulatory advice. All outputs are draft documents requiring review by a qualified regulatory affairs professional before submission to any regulatory authority.{' '}
+        <strong>Privacy:</strong> Data is stored unencrypted in browser localStorage. Do not use on shared or enterprise-managed browsers when drafting confidential pre-submission documents.
+      </div>
+
+      <div style={{ marginBottom: 20 }}>
+        <div className="section-eyebrow">Or load a pilot scenario</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          {SCENARIOS.map(s => (
+            <button
+              key={s.id}
+              onClick={() => onLoadScenario(s)}
+              style={{
+                background: 'var(--surface)', border: '1.5px solid var(--line)', borderRadius: 10,
+                padding: '14px 16px', textAlign: 'left', cursor: 'pointer',
+                transition: 'all 0.15s', display: 'flex', flexDirection: 'column', gap: 4,
+              }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--navy-3)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--line)'; e.currentTarget.style.transform = 'none'; }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
+                <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--ink)' }}>{s.name}</span>
+                <span className={`risk-pill risk-pill-${s.tagColor}`}>{s.tag}</span>
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--navy-3)' }}>{s.subtitle}</div>
+              <div style={{ fontSize: 11, color: 'var(--ink-soft)', lineHeight: 1.45, marginTop: 2 }}>{s.description}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   QUESTION CARD
+════════════════════════════════════════ */
+function QuestionCard({ question, qIndex, totalQ, selectedId, onSelect }) {
+  const labelId = `q-label-${question.id}`;
+  return (
+    <div>
+      <div className="q-meta">
+        <span className="q-num-badge">Q{qIndex + 1} of {totalQ}</span>
+        <div className="q-dots" aria-hidden="true">
+          {Array.from({ length: totalQ }, (_, i) => (
+            <div
+              key={i}
+              className={`q-dot ${i < qIndex ? 'answered' : ''} ${i === qIndex ? 'current' : ''}`}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="q-text" id={labelId} tabIndex={-1}>{question.text}</div>
+      {question.hint && <div className="q-hint">{question.hint}</div>}
+      <div className="q-options" role="radiogroup" aria-labelledby={labelId}>
+        {question.options.map(opt => (
+          <button
+            key={opt.id}
+            role="radio"
+            aria-checked={selectedId === opt.id}
+            className={`q-option ${selectedId === opt.id ? 'selected' : ''}`}
+            onClick={() => onSelect(opt.id)}
+          >
+            <div className="q-option-radio" aria-hidden="true">
+              {selectedId === opt.id && <div className="q-option-radio-dot" />}
+            </div>
+            <span className="q-option-text">{opt.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const CDS_CRITERIA = [
+  'Software does NOT process medical images, waveforms, or signals acquired from a diagnostic device',
+  'Software displays or analyzes medical information without replacing clinician interpretation',
+  'A qualified clinician can independently review the basis for the software\'s recommendations',
+  'Software is NOT intended to replace clinical judgment — clinician must make the final decision',
+];
+
+/* ════════════════════════════════════════
+   CLASSIFY SCREEN
+════════════════════════════════════════ */
+function ClassifyScreen({ answers, onAnswer, onComplete, animClass='anim-in' }) {
+  // -1 = CDS gate, 0–7 = Q1–Q8
+  const [qIndex, setQIndex] = useState(-1);
+  const [cdsAnswer, setCdsAnswer] = useState(null); // 'exempt' | 'not_exempt'
+  const [showCdsResult, setShowCdsResult] = useState(false);
+  const liveRef = React.useRef(null);
+
+  if (showCdsResult) {
+    return (
+      <div className={`classify-card ${animClass}`}>
+        <h1 style={{fontSize:22,fontWeight:800,marginBottom:8,color:'var(--ink)'}}>CDS Non-Device — No FDA Regulation</h1>
+        <div className="disclaimer-banner" style={{marginBottom:20}}>
+          <strong>Based on your answer</strong>, your software qualifies as a <strong>Clinical Decision Support (CDS) non-device</strong> under the FDA 21st Century Cures Act. It is <strong>not a medical device</strong> under 21 CFR 880 and requires no FDA premarket submission.
+        </div>
+        <div style={{background:'var(--green-bg)',border:'1.5px solid var(--green-border)',borderRadius:10,padding:'16px 20px',marginBottom:20}}>
+          <div style={{fontSize:13,fontWeight:700,color:'var(--green)',marginBottom:10}}>Four-part CDS non-device test — all criteria met:</div>
+          {CDS_CRITERIA.map((c,i) => (
+            <div key={i} style={{display:'flex',gap:10,marginBottom:6,fontSize:13}}>
+              <span style={{color:'var(--green)',fontWeight:800,flexShrink:0}}>✓</span>
+              <span style={{color:'var(--ink)'}}>{c}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{background:'#F8F9FB',border:'1px solid var(--line)',borderRadius:10,padding:'14px 18px',marginBottom:20,fontSize:13,color:'var(--ink-soft)',lineHeight:1.6}}>
+          <strong style={{color:'var(--ink)'}}>What this means:</strong> You do not need a 510(k), De Novo, or PMA submission for this software. You are also not required to register as a device manufacturer. However, you are still subject to general software quality practices, and your CDS exemption status should be documented. If your software evolves to process diagnostic signals or images, re-evaluate this determination.
+        </div>
+        <div style={{display:'flex',gap:10}}>
+          <button className="btn-secondary" onClick={() => { setCdsAnswer(null); setShowCdsResult(false); setQIndex(-1); }}>
+            ← Re-evaluate
+          </button>
+          <button className="btn-next" onClick={() => { setCdsAnswer(null); setShowCdsResult(false); setQIndex(0); }}>
+            Continue to full classification anyway <ChevRight />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (qIndex === -1) {
+    return (
+      <div className={`classify-card ${animClass}`}>
+        <h1 className="sr-only">Classify Your Software</h1>
+        <div className="q-meta">
+          <span className="q-num-badge">Gate Check</span>
+        </div>
+        <div className="q-text">Does your software qualify for the FDA Clinical Decision Support (CDS) non-device exemption?</div>
+        <div className="q-hint" style={{marginBottom:16}}>
+          Under the 21st Century Cures Act (FDA guidance Jan 2026), software that meets <strong>all four</strong> criteria below is <strong>not a medical device</strong> — no FDA submission required.
+        </div>
+        <div style={{background:'#F8F9FB',border:'1px solid var(--line)',borderRadius:10,padding:'14px 18px',marginBottom:20,fontSize:13}}>
+          <div style={{fontWeight:700,marginBottom:8,color:'var(--ink)'}}>All four criteria must be true:</div>
+          {CDS_CRITERIA.map((c,i) => (
+            <div key={i} style={{display:'flex',gap:10,marginBottom:6}}>
+              <span style={{color:'var(--navy-3)',fontWeight:800,flexShrink:0}}>{i+1}.</span>
+              <span style={{color:'var(--ink)',lineHeight:1.45}}>{c}</span>
+            </div>
+          ))}
+        </div>
+        <div className="q-options" role="radiogroup" aria-labelledby="cds-gate-label">
+          <span id="cds-gate-label" className="sr-only">CDS exemption selection</span>
+          {[
+            { id:'exempt',     label:'Yes — my software meets ALL FOUR criteria above' },
+            { id:'not_exempt', label:'No — my software does NOT meet all four criteria' },
+            { id:'unsure',     label:'Unsure — proceed to full classification' },
+          ].map(opt => (
+            <button
+              key={opt.id}
+              role="radio"
+              aria-checked={cdsAnswer === opt.id}
+              className={`q-option ${cdsAnswer === opt.id ? 'selected' : ''}`}
+              onClick={() => setCdsAnswer(opt.id)}
+            >
+              <div className="q-option-radio">
+                {cdsAnswer === opt.id && <div className="q-option-radio-dot" />}
+              </div>
+              <span className="q-option-text">{opt.label}</span>
+            </button>
+          ))}
+        </div>
+        <div ref={liveRef} aria-live="polite" aria-atomic="true" className="sr-only" />
+        <div className="q-nav">
+          <div />
+          <button
+            className="btn-next"
+            aria-disabled={!cdsAnswer}
+            onClick={() => {
+              if (!cdsAnswer) {
+                if (liveRef.current) liveRef.current.textContent = 'Please select an answer before continuing';
+                return;
+              }
+              if (cdsAnswer === 'exempt') setShowCdsResult(true);
+              else setQIndex(0);
+            }}
+          >
+            Next <ChevRight />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const currentQ = QUESTIONS[qIndex];
+  const selectedId = answers[currentQ.id];
+
+  function handleNext() {
+    if (qIndex < QUESTIONS.length - 1) {
+      setQIndex(q => q + 1);
+      requestAnimationFrame(() => document.querySelector('.classify-card h1, .classify-card .q-text')?.focus());
+    } else {
+      onComplete();
+    }
+  }
+
+  function handleBack() {
+    if (qIndex > 0) setQIndex(q => q - 1);
+    else setQIndex(-1);
+  }
+
+  const isLast = qIndex === QUESTIONS.length - 1;
+
+  return (
+    <div className={`classify-card ${animClass}`} key={qIndex}>
+      <h1 className="sr-only">Classify Your Software</h1>
+      <div ref={liveRef} aria-live="polite" aria-atomic="true" className="sr-only" />
+      <QuestionCard
+        question={currentQ}
+        qIndex={qIndex}
+        totalQ={QUESTIONS.length}
+        selectedId={selectedId}
+        onSelect={(id) => onAnswer(currentQ.id, id)}
+      />
+      <div className="q-nav">
+        <button className="btn-back" onClick={handleBack}>
+          <ChevLeft /> Back
+        </button>
+        <button
+          className="btn-next"
+          aria-disabled={!selectedId}
+          onClick={() => {
+            if (!selectedId) {
+              if (liveRef.current) liveRef.current.textContent = 'Please select an answer before continuing';
+              return;
+            }
+            handleNext();
+          }}
+        >
+          {isLast ? 'View Classification' : 'Next'} <ChevRight />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   CLASSIFICATION RESULTS SCREEN
+════════════════════════════════════════ */
+function ResultsScreen({ classification, onContinue, onBack, animClass='anim-in' }) {
+  const { fdaClass, mdrClass, iecClass, reasoning } = classification;
+
+  const cards = [
+    { fw: 'FDA 21 CFR', cls: fdaClass, sub: fdaClass.path },
+    { fw: 'EU MDR 2017/745', cls: mdrClass, sub: mdrClass.path },
+    { fw: 'IEC 62304', cls: iecClass, sub: 'Software Safety Class' },
+  ];
+
+  return (
+    <div className={`classify-card ${animClass}`}>
+      <h1 className="sr-only">Classification Result</h1>
+      <div className="results-header">
+        <div className="results-icon"><CheckCircle /></div>
+        <div>
+          <h2 aria-hidden="true">Classification Complete</h2>
+          <p>Based on your answers, here is your regulatory classification.</p>
+        </div>
+      </div>
+
+      <div className="class-grid">
+        {cards.map(({ fw, cls, sub }) => (
+          <div className={`class-card ${cls.color}`} key={fw}>
+            <div className="class-framework">{fw}</div>
+            <div className="class-badge">Class {cls.badge}</div>
+            <div className="class-label">{cls.label}</div>
+            <div className="class-standard">{sub}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="results-reasoning">
+        <strong>Reasoning:</strong> <span>{reasoning}</span>
+      </div>
+
+      <div className="disclaimer-banner" style={{ marginBottom: 24 }}>
+        <strong>Note:</strong> These classifications are preliminary estimates based on your answers. The final regulatory classification of a Software as a Medical Device (SaMD) requires a complete product assessment, predicate research, and review by a qualified regulatory affairs professional.
+      </div>
+
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <button className="btn-secondary" onClick={onBack}>← Revise Answers</button>
+        <button className="btn-next" onClick={onContinue}>
+          Proceed to DHF Checklist <ChevRight />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   BUILD COMPONENTS
+════════════════════════════════════════ */
+function DocNav({ classification, activeDocId, docData, onSelect, onBack }) {
+  function completion(doc) {
+    const sd = docData[doc.id] || {};
+    const filled = doc.sections.filter(s => (sd[s.id] || '').trim()).length;
+    if (filled === 0) return 'empty';
+    if (filled === doc.sections.length) return 'full';
+    return 'partial';
+  }
+  return (
+    <div className="doc-nav">
+      <div className="doc-nav-label-top">Documents</div>
+      {DOCUMENTS.map(doc => {
+        const status = resolveDocStatus(doc.id, classification);
+        if (!status) return null;
+        const c = completion(doc);
+        return (
+          <button key={doc.id} className={`doc-nav-item ${doc.id === activeDocId ? 'active' : ''}`} onClick={() => onSelect(doc.id)} aria-current={doc.id === activeDocId ? 'page' : undefined}>
+            <div className={`doc-nav-dot ${c}`} />
+            <div>
+              <div className="doc-nav-title">{doc.title}</div>
+              <div className="doc-nav-req">{status === 'required' ? 'Required' : 'Recommended'}</div>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function FMEATable({ value, onChange }) {
+  function parse(v) { try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch(e) { return []; } }
+  const rows = parse(value);
+  const addRowBtnRef = React.useRef(null);
+  const tbodyRef = React.useRef(null);
+
+  function save(newRows) { onChange(JSON.stringify(newRows)); }
+
+  function addRow() {
+    save([...rows, { id: Date.now().toString(), failureMode:'', hazardousSituation:'', effect:'', severity:5, probability:3, mitigation:'' }]);
+    requestAnimationFrame(() => {
+      const inputs = tbodyRef.current?.querySelectorAll('tr:last-child input');
+      if (inputs && inputs[0]) inputs[0].focus();
+    });
+  }
+  function updateRow(id, field, val) {
+    save(rows.map(r => r.id === id ? { ...r, [field]: val } : r));
+  }
+  function deleteRow(id) { save(rows.filter(r => r.id !== id)); }
+
+  function rpnClass(rpn) {
+    if (rpn < 15) return 'rpn-low';
+    if (rpn < 40) return 'rpn-mid';
+    return 'rpn-high';
+  }
+  function acceptClass(rpn) {
+    if (rpn < 15) return 'accept-ok';
+    if (rpn < 40) return 'accept-alarp';
+    return 'accept-unacceptable';
+  }
+  function acceptLabel(rpn) {
+    if (rpn < 15) return 'Acceptable';
+    if (rpn < 40) return 'ALARP';
+    return 'Unacceptable';
+  }
+
+  const nums = [1,2,3,4,5,6,7,8,9,10];
+
+  return (
+    <div>
+      <div className="fmea-wrap">
+        <table className="fmea-table" aria-label="ISO 14971 FMEA Risk Analysis">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col" style={{minWidth:120}}>Failure Mode</th>
+              <th scope="col" style={{minWidth:120}}>Hazardous Situation</th>
+              <th scope="col" style={{minWidth:110}}>Effect on Patient</th>
+              <th scope="col" style={{whiteSpace:'normal',minWidth:52}}><div>Severity</div><div style={{fontSize:9,fontWeight:500,opacity:0.8}}>(S 1–10)</div></th>
+              <th scope="col" style={{whiteSpace:'normal',minWidth:52}}><div>Probability</div><div style={{fontSize:9,fontWeight:500,opacity:0.8}}>(P 1–10)</div></th>
+              <th scope="col" style={{minWidth:52}}>RPN<div style={{fontSize:9,fontWeight:500,opacity:0.8}}>S×P</div></th>
+              <th scope="col" style={{minWidth:80}}>Acceptability</th>
+              <th scope="col" style={{minWidth:130}}>Mitigation / Control</th>
+              <th scope="col"><span className="sr-only">Delete row</span></th>
+            </tr>
+          </thead>
+          <tbody ref={tbodyRef}>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={10} style={{textAlign:'center',color:'var(--ink-soft)',padding:'18px 8px',fontStyle:'italic',fontSize:12}}>
+                  No hazards added yet — click "Add Hazard Row" below
+                </td>
+              </tr>
+            )}
+            {rows.map((row, i) => {
+              const rpn = (row.severity||0) * (row.probability||0);
+              return (
+                <tr key={row.id}>
+                  <td style={{color:'var(--ink-soft)',fontSize:11,textAlign:'center'}}>{i+1}</td>
+                  <td><input className="fmea-input" value={row.failureMode} onChange={e=>updateRow(row.id,'failureMode',e.target.value)} placeholder="e.g., False negative result" aria-label="Failure mode" /></td>
+                  <td><input className="fmea-input" value={row.hazardousSituation||''} onChange={e=>updateRow(row.id,'hazardousSituation',e.target.value)} placeholder="e.g., Patient not referred" aria-label="Hazardous situation" /></td>
+                  <td><input className="fmea-input" value={row.effect} onChange={e=>updateRow(row.id,'effect',e.target.value)} placeholder="e.g., Missed diagnosis" aria-label="Effect on patient" /></td>
+                  <td>
+                    <select className="fmea-select" value={row.severity} onChange={e=>updateRow(row.id,'severity',parseInt(e.target.value))} aria-label="Severity">
+                      {nums.map(n=><option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </td>
+                  <td>
+                    <select className="fmea-select" value={row.probability||3} onChange={e=>updateRow(row.id,'probability',parseInt(e.target.value))} aria-label="Probability of harm">
+                      {nums.map(n=><option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </td>
+                  <td style={{textAlign:'center'}}>
+                    <span className={`rpn-badge ${rpnClass(rpn)}`}>{rpn}</span>
+                  </td>
+                  <td style={{textAlign:'center'}}>
+                    <span className={acceptClass(rpn)}>{acceptLabel(rpn)}</span>
+                  </td>
+                  <td><input className="fmea-input" value={row.mitigation} onChange={e=>updateRow(row.id,'mitigation',e.target.value)} placeholder="e.g., Clinician confirmation required" aria-label="Mitigation control" /></td>
+                  <td><button className="fmea-del-btn" onClick={()=>deleteRow(row.id)} aria-label={`Delete hazard row ${i+1}`}>×</button></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <button className="fmea-add-btn" ref={addRowBtnRef} onClick={addRow}>+ Add Hazard Row</button>
+      <div className="fmea-legend" role="note">
+        <span><span className="rpn-badge rpn-low" style={{fontSize:10}}>RPN</span> &lt;15 Low</span>
+        <span><span className="rpn-badge rpn-mid" style={{fontSize:10}}>RPN</span> 15–39 Medium</span>
+        <span><span className="rpn-badge rpn-high" style={{fontSize:10}}>RPN</span> ≥40 High</span>
+        <span style={{marginLeft:'auto'}}>RPN = Severity × Probability (ISO 14971:2019)</span>
+      </div>
+    </div>
+  );
+}
+
+function SectionBlock({ section, value, onChange, useFmeaTable }) {
+  const [descOpen, setDescOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const preview = section.outputTemplate ? section.outputTemplate(value || '') : (value || '');
+
+  function handleCopy() {
+    copyText(preview).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  }
+
+  return (
+    <div className="section-block">
+      <div className="section-header">
+        <div className="section-label">{section.label}</div>
+        <button className="section-desc-toggle" onClick={() => setDescOpen(o => !o)}>
+          {descOpen ? 'Hide ▲' : 'What to include ▼'}
+        </button>
+      </div>
+      {descOpen && <div className="section-desc">{section.description}</div>}
+      {useFmeaTable ? (
+        <FMEATable value={value || ''} onChange={onChange} />
+      ) : (
+        <>
+          <label id={`label-${section.id}`} className="sr-only">{section.label}</label>
+          <textarea
+            className="section-textarea"
+            aria-labelledby={`label-${section.id}`}
+            value={value || ''}
+            onChange={e => onChange(e.target.value)}
+            placeholder={section.placeholder}
+            rows={4}
+          />
+        </>
+      )}
+      {preview && (
+        <div className="section-preview">
+          <div className="section-preview-bar">
+            <span>Formatted output</span>
+          </div>
+          <pre className="section-preview-content">{preview}</pre>
+          <button className={`section-copy-btn ${copied ? 'copied' : ''}`} onClick={handleCopy}>
+            {copied ? '✓ Copied' : 'Copy section'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DocEditor({ doc, docData, onSectionChange, onBack }) {
+  const [fullCopied, setFullCopied] = useState(false);
+  const sd = docData[doc.id] || {};
+
+  function buildFullDoc() {
+    const header = `# ${doc.title}\n**Standard:** ${doc.standard}\n**Status:** DRAFT — For Regulatory Review\n**Date:** ${new Date().toISOString().split('T')[0]}\n\n---\n\n`;
+    const body = doc.sections.map(s => {
+      const val = sd[s.id] || '';
+      const fmt = s.outputTemplate ? s.outputTemplate(val) : val;
+      return `## ${s.label}\n\n${fmt || '_[Not completed]_'}`;
+    }).join('\n\n---\n\n');
+    return header + body;
+  }
+
+  function handleCopyFull() {
+    copyText(buildFullDoc()).then(() => { setFullCopied(true); setTimeout(() => setFullCopied(false), 2000); });
+  }
+
+  const totalChars = doc.sections.reduce((acc, s) => {
+    const raw = sd[s.id] || '';
+    const rendered = s.outputTemplate ? s.outputTemplate(raw) : raw;
+    return acc + rendered.length;
+  }, 0);
+  const pageEst = Math.max(1, Math.ceil(totalChars / 3000));
+
+  return (
+    <div className="doc-editor">
+      <div className="doc-editor-header">
+        <div>
+          <h2 className="doc-editor-title">{doc.title}</h2>
+          <div className="doc-editor-standard">{doc.standard}</div>
+        </div>
+        <button className="btn-secondary" onClick={onBack} style={{ fontSize: 12, padding: '6px 14px' }}>
+          ← Checklist
+        </button>
+      </div>
+      <div className="doc-editor-sections">
+        {doc.sections.map(section => (
+          <SectionBlock
+            key={section.id}
+            section={section}
+            value={sd[section.id] || ''}
+            onChange={val => onSectionChange(doc.id, section.id, val)}
+            useFmeaTable={doc.id === 'risk-mgmt' && section.id === 'fmea'}
+          />
+        ))}
+      </div>
+      <div className="export-panel">
+        <div className="export-meta">
+          {totalChars > 0 ? `~${totalChars.toLocaleString()} chars · est. ${pageEst} page${pageEst !== 1 ? 's' : ''}` : 'Fill sections above to export'}
+        </div>
+        <button className="btn-export" onClick={handleCopyFull} disabled={totalChars === 0}>
+          {fullCopied ? '✓ Copied!' : 'Copy Full Document'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function BuildScreen({ classification, activeDocId, onChangeDoc, docData, onSectionChange, onBack, animClass='anim-in' }) {
+  const firstVisible = DOCUMENTS.find(d => resolveDocStatus(d.id, classification));
+  const effectiveId = activeDocId || firstVisible?.id;
+  const activeDoc = DOCUMENTS.find(d => d.id === effectiveId);
+
+  return (
+    <div className={`build-wrap ${animClass}`}>
+      <h1 className="sr-only">Build Your DHF</h1>
+      <DocNav classification={classification} activeDocId={effectiveId} docData={docData} onSelect={onChangeDoc} onBack={onBack} />
+      {activeDoc && (
+        <DocEditor doc={activeDoc} docData={docData} onSectionChange={onSectionChange} onBack={onBack} />
+      )}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   CHECKLIST COMPONENTS
+════════════════════════════════════════ */
+function DocCard({ doc, status, onClick }) {
+  const IconComp = DOC_ICONS[doc.iconKey] || IconFile;
+  return (
+    <button className={`doc-card ${status || 'na'}`} onClick={status ? onClick : undefined}>
+      <div className="doc-icon"><IconComp sz={18} /></div>
+      <div className="doc-info">
+        <div className="doc-title">{doc.title}</div>
+        <div className="doc-standard">{doc.standard}</div>
+      </div>
+      <span className={`doc-status-badge ${status || 'na'}`}>
+        {status === 'required' ? 'Required' : status === 'recommended' ? 'Rec.' : 'N/A'}
+      </span>
+    </button>
+  );
+}
+
+function ChecklistScreen({ classification, onSelectDoc, onBack, animClass='anim-in' }) {
+  const docsWithStatus = DOCUMENTS.map(doc => ({ ...doc, status: resolveDocStatus(doc.id, classification) }));
+  const required    = docsWithStatus.filter(d => d.status === 'required');
+  const recommended = docsWithStatus.filter(d => d.status === 'recommended');
+  const na          = docsWithStatus.filter(d => !d.status);
+  const { fdaClass, mdrClass, iecClass } = classification;
+
+  return (
+    <div className={animClass}>
+      <div className="checklist-header">
+        <h1 style={{fontSize:22,fontWeight:800,color:'var(--ink)',marginBottom:4}}>DHF Document Checklist</h1>
+        <p>Required and recommended artifacts for your Design History File, based on your regulatory classification.</p>
+        <div className="checklist-class-pills">
+          {[{ fw: 'FDA', cls: fdaClass }, { fw: 'EU MDR', cls: mdrClass }, { fw: 'IEC 62304', cls: iecClass }].map(({ fw, cls }) => (
+            <div key={fw} className={`checklist-pill ${cls.color}`}>
+              {fw} — <strong>Class {cls.badge}</strong>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="doc-grid">
+        {docsWithStatus.map(doc => (
+          <DocCard key={doc.id} doc={doc} status={doc.status} onClick={() => onSelectDoc(doc.id)} />
+        ))}
+      </div>
+
+      <div className="checklist-footer">
+        <div className="checklist-counts">
+          <strong>{required.length} required</strong>{' · '}{recommended.length} recommended{' · '}{na.length} N/A
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button className="btn-secondary" onClick={onBack}>← Back</button>
+          {(required.length > 0 || recommended.length > 0) && (
+            <button className="btn-next" onClick={() => onSelectDoc((required[0] || recommended[0]).id)}>
+              Start Building <ChevRight />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   APP ROOT
+════════════════════════════════════════ */
+const PHASE_ORDER = { landing: 0, classify: 1, results: 2, checklist: 3, build: 4 };
+
+function App() {
+  const [phase, setPhase] = useState(() => lsGet(LS.PHASE, 'landing'));
+  const [navDir, setNavDir] = useState('forward');
+  const [answers, setAnswers] = useState(() => lsGet(LS.ANSWERS, {}));
+  const [classification, setClassification] = useState(() => {
+    const stored = lsGet(LS.CLASS, null);
+    // Invalidate classification if schema version changed
+    if (stored && stored.version !== SCHEMA_VERSION) return null;
+    return stored;
+  });
+  const [activeDocId,    setActiveDocId]    = useState(() => lsGet(LS.ACTIVE_DOC, null));
+  const [docData,        setDocData]        = useState(() => lsGet(LS.DOCS, {}));
+
+  function goTo(target, dir) {
+    if (!dir) dir = (PHASE_ORDER[target] ?? 0) >= (PHASE_ORDER[phase] ?? 0) ? 'forward' : 'backward';
+    setNavDir(dir);
+    setPhase(target);
+  }
+  const animClass = navDir === 'backward' ? 'anim-in-reverse' : 'anim-in';
+
+  useEffect(() => { lsSet(LS.PHASE, phase); }, [phase]);
+  useEffect(() => { lsSet(LS.ANSWERS, answers); }, [answers]);
+  useEffect(() => { if (classification) lsSet(LS.CLASS, { ...classification, version: SCHEMA_VERSION }); }, [classification]);
+  useEffect(() => { lsSet(LS.ACTIVE_DOC, activeDocId); }, [activeDocId]);
+  useEffect(() => { const t = setTimeout(() => lsSet(LS.DOCS, docData), 300); return () => clearTimeout(t); }, [docData]);
+
+  function handleAnswer(qId, optId) {
+    setAnswers(prev => ({ ...prev, [qId]: optId }));
+  }
+
+  function handleClassifyComplete() {
+    const result = classify(answers);
+    setClassification(result);
+    goTo('results');
+  }
+
+  function handleSelectDoc(docId) {
+    setActiveDocId(docId);
+    goTo('build');
+  }
+
+  function handleLoadScenario(scenario) {
+    const result = classify(scenario.answers);
+    setAnswers(scenario.answers);
+    setClassification(result);
+    setDocData(scenario.docData || {});
+    setActiveDocId(null);
+    goTo('results');
+  }
+
+  function handleSectionChange(docId, sectionId, value) {
+    setDocData(prev => ({ ...prev, [docId]: { ...(prev[docId] || {}), [sectionId]: value } }));
+  }
+
+  function handleReset() {
+    lsClear(); // clears all LS keys including ACTIVE_DOC and DOCS
+    setPhase('landing');
+    setAnswers({});
+    setClassification(null);
+    setActiveDocId(null);
+    setDocData({});
+  }
+
+  const showSidebar = phase !== 'landing';
+
+  return (
+    <>
+      <ProgressBar phase={phase} onNavigate={(target) => {
+        if (target === 'classify') goTo('classify', 'backward');
+        if (target === 'results' && classification) goTo('results', 'backward');
+        if (target === 'checklist' && classification) goTo('checklist', 'backward');
+        if (target === 'build' && activeDocId) goTo('build', 'backward');
+      }} />
+      <div id="app-root-inner">
+        <div className={`app-wrap ${showSidebar ? '' : 'no-sidebar'}`}
+             style={!showSidebar ? { gridTemplateColumns: '1fr', maxWidth: 800 } : {}}>
+          <div className="main-col">
+            {phase === 'landing'   && <LandingScreen onStart={() => goTo('classify')} onLoadScenario={handleLoadScenario} animClass={animClass} />}
+            {phase === 'classify'  && (
+              <ClassifyScreen
+                answers={answers}
+                onAnswer={handleAnswer}
+                onComplete={handleClassifyComplete}
+                animClass={animClass}
+              />
+            )}
+            {phase === 'results'   && (
+              <ResultsScreen
+                classification={classification}
+                onContinue={() => goTo('checklist')}
+                onBack={() => goTo('classify', 'backward')}
+                animClass={animClass}
+              />
+            )}
+            {phase === 'checklist' && (
+              <ChecklistScreen
+                classification={classification}
+                onSelectDoc={handleSelectDoc}
+                onBack={() => goTo('results', 'backward')}
+                animClass={animClass}
+              />
+            )}
+            {phase === 'build' && (
+              <BuildScreen
+                classification={classification}
+                activeDocId={activeDocId}
+                onChangeDoc={setActiveDocId}
+                docData={docData}
+                onSectionChange={handleSectionChange}
+                onBack={() => goTo('checklist', 'backward')}
+                animClass={animClass}
+              />
+            )}
+          </div>
+          {showSidebar && (
+            <div className="sidebar-col">
+              <Sidebar classification={classification} onReset={handleReset} />
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('app-root')).render(<App />);
+</script>
+</body>
+</html>
