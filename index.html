@@ -428,6 +428,13 @@
       color: #4A5568;
       margin-top: 4px;
     }
+    .class-note {
+      font-size: 10px;
+      color: #5A6475;
+      margin-top: 6px;
+      line-height: 1.45;
+      font-style: italic;
+    }
 
     .results-reasoning {
       background: #F8F9FB;
@@ -938,6 +945,10 @@ const DOCUMENTS = [
         description:'Authentication, encryption, audit logging, PHI protection. Auto-prefixed with SRS-S-NNN.',
         placeholder:'encrypt all PHI at rest using AES-256\nauthenticate all users via MFA before granting access\nmaintain immutable audit logs retained for 7 years',
         outputTemplate: v => { if(!v.trim()) return ''; return '## 5. Security & Privacy Requirements\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const id=`SRS-S-${String(i+1).padStart(3,'0')}`; const t=line.trim().replace(/^[-•*]\s*/,''); const req=/^the system shall/i.test(t)?t:`The system shall ${t}`; return `**${id}:** ${req.endsWith('.')?req:req+'.'}`; }).join('\n\n'); } },
+      { id:'safety', label:'Safety Requirements',
+        description:'IEC 62304 §5.2.2 requires safety requirements to be explicitly identified and distinguished from functional requirements. Each requirement should trace back to a hazard in the Risk Management File. Auto-prefixed with SRS-SF-NNN.',
+        placeholder:'prevent display of results when signal quality is below the acceptable threshold (mitigates H-02)\nrequire clinician confirmation before displaying HIGH RISK classification results (mitigates H-01)\ndisplay a prominent warning if the AI confidence score is below 70% (mitigates H-03)\nterminate session and log event if three consecutive authentication failures occur (mitigates H-05)',
+        outputTemplate: v => { if(!v.trim()) return ''; return '## 6. Safety Requirements\n*(IEC 62304 §5.2.2 — Safety requirements shall be explicitly identified and distinguished from other requirements)*\n\n'+v.split('\n').filter(l=>l.trim()).map((line,i)=>{ const id=`SRS-SF-${String(i+1).padStart(3,'0')}`; const t=line.trim().replace(/^[-•*]\s*/,''); const req=/^the system shall/i.test(t)?t:`The system shall ${t}`; return `**${id}:** ${req.endsWith('.')?req:req+'.'}`; }).join('\n\n'); } },
     ],
   },
   {
@@ -985,8 +996,8 @@ const DOCUMENTS = [
         placeholder:'',
         outputTemplate: v => {
           if (!v || !v.trim()) return '';
-          const h = '## 3. FMEA Risk Analysis\n*(ISO 14971 §5, S×P method — Detection is NOT an ISO 14971 parameter)*\n\n| # | Failure Mode | Hazardous Situation | Effect on Patient | S (1–10) | P (1–10) | RPN (S×P) | Risk Level | Mitigation / Control | Acceptability |';
-          const sep = '|---|---|---|---|---|---|---|---|---|---|';
+          const h = '## 3. FMEA Risk Analysis\n*(ISO 14971 §5, S×P method — Detection is NOT an ISO 14971 parameter)*\n\n| # | Hazard Ref | Failure Mode | Hazardous Situation | Effect on Patient | S (1–10) | P (1–10) | RPN (S×P) | Risk Level | Mitigation / Control | Acceptability |';
+          const sep = '|---|---|---|---|---|---|---|---|---|---|---|';
           try {
             const rows = JSON.parse(v);
             if (Array.isArray(rows) && rows.length > 0) {
@@ -994,16 +1005,28 @@ const DOCUMENTS = [
                 const rpn = (r.severity||0)*(r.probability||0);
                 const level = rpn < 15 ? 'Low' : rpn < 40 ? 'Medium' : 'High';
                 const accept = rpn < 15 ? 'Acceptable' : rpn < 40 ? 'ALARP' : 'Unacceptable';
-                return `| ${i+1} | ${r.failureMode||''} | ${r.hazardousSituation||''} | ${r.effect||''} | ${r.severity||'-'} | ${r.probability||'-'} | **${rpn||'-'}** | ${level} | ${r.mitigation||''} | ${accept} |`;
+                return `| ${i+1} | ${r.hazardRef||''} | ${r.failureMode||''} | ${r.hazardousSituation||''} | ${r.effect||''} | ${r.severity||'-'} | ${r.probability||'-'} | **${rpn||'-'}** | ${level} | ${r.mitigation||''} | ${accept} |`;
               }).join('\n');
             }
           } catch(e) {}
           return '';
         } },
-      { id:'residual', label:'Residual Risk Evaluation',
-        description:'Overall residual risk conclusion per ISO 14971 §8. Is residual risk acceptable given the clinical benefits?',
-        placeholder:'e.g., After implementation of all risk controls listed above, residual risks are judged acceptable. The benefit of early AFib detection outweighs...',
-        outputTemplate: v => v ? `## 4. Residual Risk Evaluation\n*(ISO 14971 §8)*\n\n${v.trim()}` : '' },
+      { id:'risk-eval', label:'Risk Evaluation (per Hazard)',
+        description:'ISO 14971 §5.6: For each hazard, evaluate whether its estimated risk is acceptable using the criteria defined in the Risk Management Plan. State the acceptability decision for each hazard. Reference FMEA row and RPN.',
+        placeholder:'H-01 (False negative — FMEA row 1, RPN 35): ALARP. Risk reduced by requiring clinician confirmation; residual RPN 14. Accepted.\nH-02 (False positive — FMEA row 2, RPN 20): ALARP. Risk reduced by displaying confidence score; residual RPN 8. Accepted.\nH-03 (System unavailability — FMEA row 3, RPN 12): Acceptable. No additional risk control required.',
+        outputTemplate: v => v ? `## 4. Risk Evaluation\n*(ISO 14971 §5.6 — Evaluation of each estimated risk against acceptability criteria)*\n\n${v.trim()}` : '' },
+      { id:'risk-control-verify', label:'Risk Control Verification',
+        description:'ISO 14971 §6.4–6.5: Verify that each risk control was implemented and is effective. Confirm no new hazards were introduced by the controls. Reference test case IDs (TC-V-NNN) from the V&V Plan.',
+        placeholder:'SRS-SF-001 (clinician confirmation): Implemented in UI v2.0. Verified by TC-V-005 — PASS. No new hazards introduced.\nSRS-SF-002 (confidence score display): Implemented in UI v2.0. Verified by TC-V-006 — PASS. No new hazards introduced.\nSRS-SF-003 (signal quality gate): Implemented in v2.0. Verified by TC-V-007 — PASS. No new hazards introduced.',
+        outputTemplate: v => v ? `## 5. Risk Control Verification\n*(ISO 14971 §6.4–6.5 — Verify implementation and effectiveness of risk controls)*\n\n${v.trim()}` : '' },
+      { id:'benefit-risk', label:'Overall Benefit-Risk Analysis',
+        description:'ISO 14971 §7: Evaluate the overall benefit-risk balance. If any residual risk was judged unacceptable in isolation, can the clinical benefits justify release? Document the final benefit-risk conclusion.',
+        placeholder:'Clinical benefit: [Device name] enables earlier detection of [condition], reducing [adverse outcome] in the intended population.\n\nResidual risks summary: All per-hazard residual risks have been reduced to ALARP or Acceptable. No unacceptable residual risks remain post-control.\n\nBenefit-risk conclusion: The clinical benefits of early detection and the reduction in missed diagnoses substantially outweigh the residual risks at their current levels. The product may be released.\n\nReviewed by: [Name, Title]\nDate: [YYYY-MM-DD]',
+        outputTemplate: v => v ? `## 6. Overall Benefit-Risk Analysis\n*(ISO 14971 §7 — Evaluation of overall residual risk in context of clinical benefits)*\n\n${v.trim()}` : '' },
+      { id:'residual', label:'Overall Residual Risk Statement',
+        description:'ISO 14971 §8: Final declaration of overall residual risk acceptability for the product. This section concludes the Risk Management File.',
+        placeholder:'e.g., After implementation of all risk controls listed in the FMEA and verified per §5 above, overall residual risk for [device name] v[X.X] is judged acceptable. The benefit of early [condition] detection outweighs the residual risks as documented in the Benefit-Risk Analysis (§6). The Risk Management File is approved for release.\n\nApproved by: [Name, Title]\nDate: [YYYY-MM-DD]',
+        outputTemplate: v => v ? `## 7. Overall Residual Risk Statement\n*(ISO 14971 §8)*\n\n${v.trim()}` : '' },
     ],
   },
   {
@@ -1042,10 +1065,10 @@ const DOCUMENTS = [
         description:'Controls implemented to mitigate each threat. Reference threat IDs where possible.',
         placeholder:'MFA enforced for all clinical users (mitigates THR-S01)\nTLS 1.3 for all data in transit; AES-256 at rest (mitigates THR-T01, THR-I01)\nImmutable append-only audit log with hash chaining (mitigates THR-R01)',
         outputTemplate: v => v ? `## 3. Security Controls\n\n${v.trim()}` : '' },
-      { id:'sbom', label:'Software Bill of Materials (SBOM)',
-        description:'Third-party libraries and their security status. Enter as: Library | Version | Known CVEs | Status',
-        placeholder:'React | 18.2.0 | None | Current\nOpenSSL | 3.1.4 | None | Current\ntensorflow-lite | 2.13.0 | None | Current',
-        outputTemplate: v => { if(!v.trim()) return ''; const h='## 4. Software Bill of Materials (SBOM)\n\n| Library | Version | Known CVEs | Status |\n|---------|---------|------------|--------|'; const rows=v.split('\n').filter(l=>l.trim()).map(line=>{ const [lib='',ver='',cve='None',st='']=line.split('|').map(x=>x.trim()); return `| ${lib} | ${ver} | ${cve} | ${st} |`; }); return `${h}\n${rows.join('\n')}`; } },
+      { id:'sbom', label:'Software Bill of Materials (SBOM — CycloneDX)',
+        description:'CycloneDX 1.4-compatible SBOM. Enter one component per line as: Name | Version | PURL | License | Known CVEs — PURL format: pkg:npm/react@18.2.0 or pkg:pypi/name@ver',
+        placeholder:'React | 18.2.0 | pkg:npm/react@18.2.0 | MIT | None\nReactDOM | 18.2.0 | pkg:npm/react-dom@18.2.0 | MIT | None\nOpenSSL | 3.1.4 | pkg:generic/openssl@3.1.4 | Apache-2.0 | None\ntensorflow-lite | 2.13.0 | pkg:pypi/tflite@2.13.0 | Apache-2.0 | None',
+        outputTemplate: v => { if(!v.trim()) return ''; const h='## 4. Software Bill of Materials (SBOM)\n*(CycloneDX 1.4 — FDA Cyber Guidance 2023 §V.A)*\n\n| Component | Version | Package URL (PURL) | License | Known CVEs |\n|-----------|---------|-------------------|---------|------------|'; const rows=v.split('\n').filter(l=>l.trim()).map(line=>{ const parts=line.split('|').map(x=>x.trim()); const [name='',ver='',purl='',lic='',cve='None']=parts; return `| ${name} | ${ver} | \`${purl}\` | ${lic} | ${cve} |`; }); return `${h}\n${rows.join('\n')}`; } },
     ],
   },
   {
@@ -1097,6 +1120,10 @@ const DOCUMENTS = [
         description:'Map each SRS requirement to its verification test case. Enter as: SRS-ID | TC-ID | Status — one per line.',
         placeholder:'SRS-F-001 | TC-V-001 | Pass\nSRS-F-002 | TC-V-002, TC-V-003 | Pass\nSRS-P-001 | TC-V-004 | Pending',
         outputTemplate: v => { if(!v.trim()) return ''; const h='## Requirements → Test Traceability\n*(IEC 62304 §5.5.4)*\n\n| SRS Req. ID | Test Case ID | Status |\n|------------|--------------|--------|'; const rows=v.split('\n').filter(l=>l.trim()).map(line=>{ const [r='',t='',s='']=line.split('|').map(x=>x.trim()); return `| ${r} | ${t} | ${s} |`; }); return `${h}\n${rows.join('\n')}`; } },
+      { id:'risk-control', label:'Risk Control Traceability',
+        description:'Map each FMEA hazard row to its controlling safety requirement, design component, test case, and FMEA reference (per ISO 14971 §6.5 and IEC 62304 §5.5.4). Format: SRS-SF-ID | SDS-ID | TC-ID | FMEA-Ref — one per line.',
+        placeholder:'SRS-SF-001 | SDS-C-003 | TC-V-005 | FMEA-001\nSRS-SF-002 | SDS-C-004 | TC-V-006 | FMEA-002\nSRS-SF-003 | SDS-C-001 | TC-V-007 | FMEA-003',
+        outputTemplate: v => { if(!v.trim()) return ''; const h='## Risk Control Traceability\n*(ISO 14971 §6.5 / IEC 62304 §5.5.4 — Traceability from hazard to safety requirement to design to verification)*\n\n| Safety Req. (SRS-SF) | Design Component (SDS) | Test Case (TC) | FMEA Hazard Ref |\n|---------------------|----------------------|---------------|----------------|'; const rows=v.split('\n').filter(l=>l.trim()).map(line=>{ const [r='',d='',t='',f='']=line.split('|').map(x=>x.trim()); return `| ${r} | ${d} | ${t} | ${f} |`; }); return `${h}\n${rows.join('\n')}`; } },
     ],
   },
   {
@@ -1350,6 +1377,76 @@ const SCENARIOS = [
 /* ════════════════════════════════════════
    CLASSIFICATION ENGINE
 ════════════════════════════════════════ */
+
+// MDR Rule 11 decision tree per MDCG 2019-11 Rev.1 and MDR Annex VIII.
+// This is a qualitative tree — NOT a numeric score.
+function classifyMDR(answers) {
+  const { q1, q2, q3, q5 } = answers;
+  const mdr = (badge, label, path, color, code, note='') =>
+    ({ badge, label, path, color, code, mdrNote: note });
+
+  // Hardware control always → Class III (Rule 9/10 + Rule 11 override)
+  if (q5 === 'controls')
+    return mdr('III', 'Class III (MDR Rule 11)', 'Notified Body + Design Dossier', 'red', 'MDR-III',
+      'Hardware-controlling software → Rule 9/10 applies; Class III regardless of output type.');
+
+  // General wellness — not a medical device under MDR Article 2(1)
+  if (q1 === 'wellness')
+    return mdr('I', 'Class I — Not a Medical Device (MDR)', 'No MDR conformity assessment required', 'green', 'MDR-I',
+      'General wellness software is not a medical device under MDR Article 2(1).');
+
+  // Informational software (Rule 11, §3.1 — provides information, clinician decides everything)
+  if (q1 === 'inform') {
+    // Rule 11(b): monitoring vital physiological parameters where deviation causes immediate danger → IIa min
+    if (q2 === 'death')
+      return mdr('IIa', 'Class IIa (MDR Rule 11b)', 'Notified Body required', 'gold', 'MDR-IIa',
+        'Physiological monitoring with life-threatening consequence → Rule 11(b) minimum Class IIa.');
+    return mdr('I', 'Class I (MDR Rule 11)', 'Self-certification (no Notified Body)', 'green', 'MDR-I',
+      'Informational output — provides information for clinician decision; no direct clinical action.');
+  }
+
+  // Diagnostic / prognostic software (Rule 11, §3.3)
+  if (q1 === 'diagnose') {
+    // Autonomous + near-certain death OR serious deterioration → Class III
+    if (q3 === 'autonomous' && (q2 === 'death' || q2 === 'serious'))
+      return mdr('III', 'Class III (MDR Rule 11)', 'Notified Body + Design Dossier', 'red', 'MDR-III',
+        'Autonomous diagnostic decision + serious/fatal consequence → Class III (MDCG 2019-11 §3.3).');
+    // Autonomous + minor harm → Class IIb
+    if (q3 === 'autonomous')
+      return mdr('IIb', 'Class IIb (MDR Rule 11)', 'Notified Body + Type Examination', 'gold', 'MDR-IIb',
+        'Autonomous diagnostic output without clinician review → Class IIb (MDCG 2019-11 §3.3).');
+    // Decision support + potentially catastrophic outcome → Class IIb
+    if (q2 === 'death')
+      return mdr('IIb', 'Class IIb (MDR Rule 11)', 'Notified Body + Type Examination', 'gold', 'MDR-IIb',
+        'Decision-support diagnostic with life-threatening worst-case → Class IIb (MDCG 2019-11 §3.3).');
+    // Decision support + serious or minor harm → Class IIa
+    if (q2 === 'serious' || q2 === 'minor')
+      return mdr('IIa', 'Class IIa (MDR Rule 11)', 'Notified Body required', 'gold', 'MDR-IIa',
+        'Decision-support diagnostic — clinician reviews all outputs; harm is serious or minor → Class IIa.');
+    // No harm, purely decision support (e.g. algorithm surfaces literature) → Class I
+    return mdr('I', 'Class I (MDR Rule 11)', 'Self-certification (no Notified Body)', 'green', 'MDR-I',
+      'Decision-support diagnostic with no realistic patient harm → Class I.');
+  }
+
+  // Treatment / therapy software (Rule 11, §3.4)
+  if (q1 === 'treat') {
+    // Autonomous treatment + serious/fatal → Class III
+    if (q3 === 'autonomous' && (q2 === 'death' || q2 === 'serious'))
+      return mdr('III', 'Class III (MDR Rule 11)', 'Notified Body + Design Dossier', 'red', 'MDR-III',
+        'Autonomous therapy decision + serious/fatal consequence → Class III (MDCG 2019-11 §3.4).');
+    // Any treatment with serious or catastrophic consequence → Class IIb
+    if (q2 === 'death' || q2 === 'serious')
+      return mdr('IIb', 'Class IIb (MDR Rule 11)', 'Notified Body + Type Examination', 'gold', 'MDR-IIb',
+        'Therapeutic decision with serious/fatal worst-case → Class IIb (MDCG 2019-11 §3.4).');
+    // Treatment with minor harm → Class IIa
+    return mdr('IIa', 'Class IIa (MDR Rule 11)', 'Notified Body required', 'gold', 'MDR-IIa',
+      'Therapeutic decision support — clinician reviews; minor harm possible → Class IIa.');
+  }
+
+  // Fallback (unanswered q1)
+  return mdr('I', 'Class I (MDR Rule 11)', 'Self-certification (no Notified Body)', 'green', 'MDR-I', '');
+}
+
 function classify(answers) {
   let fda = 0, mdr = 0, iec = 0;
 
@@ -1385,12 +1482,9 @@ function classify(answers) {
   else if (fda <= 8)  fdaClass = { badge: 'II',   label: '510(k) or De Novo Required',                path: '510(k) premarket notification',  color: 'gold',  code: 'FDA-II'   };
   else                fdaClass = { badge: 'III',  label: 'PMA Required',                              path: 'Premarket Approval (PMA)',        color: 'red',   code: 'FDA-III'  };
 
-  // EU MDR mapping (Rule 11)
-  let mdrClass;
-  if (mdr <= 2)       mdrClass = { badge: 'I',    label: 'Class I (MDR Rule 11)',   path: 'Self-certification (no Notified Body)', color: 'green', code: 'MDR-I'   };
-  else if (mdr <= 6)  mdrClass = { badge: 'IIa',  label: 'Class IIa (MDR Rule 11)', path: 'Notified Body required',               color: 'gold',  code: 'MDR-IIa' };
-  else if (mdr <= 11) mdrClass = { badge: 'IIb',  label: 'Class IIb (MDR Rule 11)', path: 'Notified Body + Type Examination',     color: 'gold',  code: 'MDR-IIb' };
-  else                mdrClass = { badge: 'III',  label: 'Class III (MDR Rule 11)', path: 'Notified Body + Design Dossier',       color: 'red',   code: 'MDR-III' };
+  // EU MDR mapping — proper Rule 11 qualitative decision tree (MDCG 2019-11 Rev.1)
+  // NOT a numeric score. Factors: output type → severity → autonomy → hardware control.
+  const mdrClass = classifyMDR(answers);
 
   // IEC 62304 mapping
   let iecClass;
@@ -1408,12 +1502,14 @@ function buildReasoning(answers, result) {
   const parts = [];
   const q1ans = QUESTIONS[0].options.find(o => o.id === answers.q1);
   const q2ans = QUESTIONS[1].options.find(o => o.id === answers.q2);
-  if (q1ans) parts.push(`Primary use classified as ${q1ans.label.split('(')[0].trim()}`);
-  if (q2ans) parts.push(`worst-case patient harm assessed as ${q2ans.label.split('—')[0].trim()}`);
-  if (answers.q5 === 'controls') parts.push(`hardware control override applied (automatic Class III / IEC-C)`);
+  if (q1ans) parts.push(`Primary use: ${q1ans.label.split('(')[0].trim()}`);
+  if (q2ans) parts.push(`worst-case harm: ${q2ans.label.split('—')[0].trim()}`);
+  if (answers.q5 === 'controls') parts.push(`hardware control override applied (FDA Class III / IEC-C)`);
+  if (answers.q3 === 'support' && answers.q6 === 'ai_locked' && answers.q8 === 'predicate' && answers.q5 !== 'controls') parts.push(`locked-AI + predicate modifier applied (FDA capped at Class II)`);
   if (answers.q6 === 'ai_adaptive') parts.push(`adaptive AI/ML detected (elevated regulatory scrutiny)`);
-  parts.push(`aggregate scores — FDA: ${result.scores.fda}, EU MDR: ${result.scores.mdr}, IEC 62304: ${result.scores.iec}`);
-  return parts.join('; ') + '.';
+  if (result.mdrClass.mdrNote) parts.push(`EU MDR: ${result.mdrClass.mdrNote}`);
+  parts.push(`FDA score: ${result.scores.fda}; IEC 62304 score: ${result.scores.iec}`);
+  return parts.join('. ') + '.';
 }
 
 /* ════════════════════════════════════════
@@ -1857,7 +1953,7 @@ function ResultsScreen({ classification, onContinue, onBack, animClass='anim-in'
 
   const cards = [
     { fw: 'FDA 21 CFR', cls: fdaClass, sub: fdaClass.path },
-    { fw: 'EU MDR 2017/745', cls: mdrClass, sub: mdrClass.path },
+    { fw: 'EU MDR 2017/745', cls: mdrClass, sub: mdrClass.path, note: mdrClass.mdrNote },
     { fw: 'IEC 62304', cls: iecClass, sub: 'Software Safety Class' },
   ];
 
@@ -1873,12 +1969,13 @@ function ResultsScreen({ classification, onContinue, onBack, animClass='anim-in'
       </div>
 
       <div className="class-grid">
-        {cards.map(({ fw, cls, sub }) => (
+        {cards.map(({ fw, cls, sub, note }) => (
           <div className={`class-card ${cls.color}`} key={fw}>
             <div className="class-framework">{fw}</div>
             <div className="class-badge">Class {cls.badge}</div>
             <div className="class-label">{cls.label}</div>
             <div className="class-standard">{sub}</div>
+            {note && <div className="class-note">{note}</div>}
           </div>
         ))}
       </div>
@@ -1942,7 +2039,7 @@ function FMEATable({ value, onChange }) {
   function save(newRows) { onChange(JSON.stringify(newRows)); }
 
   function addRow() {
-    save([...rows, { id: Date.now().toString(), failureMode:'', hazardousSituation:'', effect:'', severity:5, probability:3, mitigation:'' }]);
+    save([...rows, { id: Date.now().toString(), hazardRef:'', failureMode:'', hazardousSituation:'', effect:'', severity:5, probability:3, mitigation:'' }]);
     requestAnimationFrame(() => {
       const inputs = tbodyRef.current?.querySelectorAll('tr:last-child input');
       if (inputs && inputs[0]) inputs[0].focus();
@@ -1978,6 +2075,7 @@ function FMEATable({ value, onChange }) {
           <thead>
             <tr>
               <th scope="col">#</th>
+              <th scope="col" style={{minWidth:62}}>Hazard Ref</th>
               <th scope="col" style={{minWidth:120}}>Failure Mode</th>
               <th scope="col" style={{minWidth:120}}>Hazardous Situation</th>
               <th scope="col" style={{minWidth:110}}>Effect on Patient</th>
@@ -1992,7 +2090,7 @@ function FMEATable({ value, onChange }) {
           <tbody ref={tbodyRef}>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={10} style={{textAlign:'center',color:'var(--ink-soft)',padding:'18px 8px',fontStyle:'italic',fontSize:12}}>
+                <td colSpan={11} style={{textAlign:'center',color:'var(--ink-soft)',padding:'18px 8px',fontStyle:'italic',fontSize:12}}>
                   No hazards added yet — click "Add Hazard Row" below
                 </td>
               </tr>
@@ -2002,6 +2100,7 @@ function FMEATable({ value, onChange }) {
               return (
                 <tr key={row.id}>
                   <td style={{color:'var(--ink-soft)',fontSize:11,textAlign:'center'}}>{i+1}</td>
+                  <td><input className="fmea-input" value={row.hazardRef||''} onChange={e=>updateRow(row.id,'hazardRef',e.target.value)} placeholder="H-01" aria-label="Hazard reference ID" style={{width:50}} /></td>
                   <td><input className="fmea-input" value={row.failureMode} onChange={e=>updateRow(row.id,'failureMode',e.target.value)} placeholder="e.g., False negative result" aria-label="Failure mode" /></td>
                   <td><input className="fmea-input" value={row.hazardousSituation||''} onChange={e=>updateRow(row.id,'hazardousSituation',e.target.value)} placeholder="e.g., Patient not referred" aria-label="Hazardous situation" /></td>
                   <td><input className="fmea-input" value={row.effect} onChange={e=>updateRow(row.id,'effect',e.target.value)} placeholder="e.g., Missed diagnosis" aria-label="Effect on patient" /></td>
@@ -2053,7 +2152,7 @@ function SectionBlock({ section, value, onChange, useFmeaTable }) {
     <div className="section-block">
       <div className="section-header">
         <div className="section-label">{section.label}</div>
-        <button className="section-desc-toggle" onClick={() => setDescOpen(o => !o)}>
+        <button className="section-desc-toggle" aria-expanded={descOpen} onClick={() => setDescOpen(o => !o)}>
           {descOpen ? 'Hide ▲' : 'What to include ▼'}
         </button>
       </div>
